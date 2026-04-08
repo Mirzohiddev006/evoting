@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Plus, Trash2, GripVertical } from 'lucide-react'
 import { Button, Input, Textarea, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { pollsApi } from '@/api/polls.api'
+import { adminApi } from '@/api/admin.api'
 import toast from 'react-hot-toast'
 
 const schema = z.object({
@@ -24,13 +25,14 @@ export default function PollFormPage() {
   const navigate    = useNavigate()
   const qc          = useQueryClient()
   const { id }      = useParams<{ id?: string }>()
-  const isEdit      = !!id
+  const pollId      = id ? Number(id) : undefined
+  const isEdit      = !!pollId
   const [options, setOptions] = useState(['', ''])
 
   const { data: existing } = useQuery({
-    queryKey: ['poll', id],
-    queryFn:  () => pollsApi.getPoll(id!),
-    enabled:  isEdit,
+    queryKey: ['poll', pollId],
+    queryFn:  () => pollsApi.getPoll(pollId!),
+    enabled:  isEdit && !!pollId,
   })
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
@@ -42,33 +44,73 @@ export default function PollFormPage() {
       reset({
         title:       existing.title,
         description: existing.description,
-        startDate:   existing.startDate.slice(0, 16),
-        endDate:     existing.endDate.slice(0, 16),
+        startDate:   existing.start_date.slice(0, 16),
+        endDate:     existing.end_date.slice(0, 16),
       })
-      setOptions(existing.options.map(o => o.text))
+      if (existing.options && existing.options.length > 0) {
+        setOptions(existing.options.map(o => o.text))
+      }
     }
   }, [existing, reset])
 
-  const { mutate, isPending } = useMutation({
+  const { mutate: createPoll, isPending: creating } = useMutation({
     mutationFn: (data: FormData) => {
       const opts = options.filter(o => o.trim())
-      return isEdit
-        ? pollsApi.updatePoll(id!, { ...data, options: opts })
-        : pollsApi.createPoll({ ...data, options: opts })
+      return adminApi.createPoll({
+        title: data.title,
+        description: data.description,
+        start_date: new Date(data.startDate).toISOString(),
+        end_date: new Date(data.endDate).toISOString(),
+        options: opts,
+      })
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['polls'] })
-      toast.success(isEdit ? 'Poll updated!' : 'Poll created!')
+      toast.success('Poll created!')
       navigate('/admin/polls')
     },
-    onError: (e: any) => toast.error(e.message || 'Something went wrong'),
+    onError: (e: any) => {
+      const msg = e.response?.data?.detail || e.message || 'Something went wrong'
+      toast.error(typeof msg === 'string' ? msg : 'Failed to create poll')
+    },
   })
+
+  const { mutate: updatePoll, isPending: updating } = useMutation({
+    mutationFn: (data: FormData) => {
+      return adminApi.updatePoll(pollId!, {
+        title: data.title,
+        description: data.description,
+        start_date: new Date(data.startDate).toISOString(),
+        end_date: new Date(data.endDate).toISOString(),
+      })
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['polls'] })
+      qc.invalidateQueries({ queryKey: ['poll', pollId] })
+      toast.success('Poll updated!')
+      navigate('/admin/polls')
+    },
+    onError: (e: any) => {
+      const msg = e.response?.data?.detail || e.message || 'Something went wrong'
+      toast.error(typeof msg === 'string' ? msg : 'Failed to update poll')
+    },
+  })
+
+  const isPending = creating || updating
 
   const addOption    = () => setOptions(p => [...p, ''])
   const removeOption = (i: number) => setOptions(p => p.filter((_, idx) => idx !== i))
   const updateOption = (i: number, v: string) => setOptions(p => p.map((o, idx) => idx === i ? v : o))
 
   const validOptions = options.filter(o => o.trim())
+
+  const onSubmit = (data: FormData) => {
+    if (isEdit) {
+      updatePoll(data)
+    } else {
+      createPoll(data)
+    }
+  }
 
   return (
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-8">
@@ -91,7 +133,7 @@ export default function PollFormPage() {
         {isEdit ? 'Edit Poll' : 'Create New Poll'}
       </h1>
 
-      <form onSubmit={handleSubmit(d => mutate(d))} className="space-y-5" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         {/* Poll details */}
         <Card className="animate-fade-in-up">
           <CardHeader>
@@ -128,75 +170,77 @@ export default function PollFormPage() {
           </CardContent>
         </Card>
 
-        {/* Options */}
-        <Card className="animate-fade-in-up animate-delay-100">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Vote Options</CardTitle>
-              <span
-                className="text-xs font-medium px-2 py-0.5 rounded-full"
-                style={{
-                  background: validOptions.length >= 2 ? 'rgba(16,185,129,0.10)' : 'rgba(239,68,68,0.10)',
-                  color: validOptions.length >= 2 ? '#10b981' : '#ef4444',
-                }}
-              >
-                {validOptions.length} / {options.length}
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            {options.map((opt, i) => (
-              <div key={i} className="flex gap-2 items-center">
-                <div
-                  className="flex items-center justify-center shrink-0 cursor-grab"
-                  style={{ color: 'var(--muted-foreground)' }}
+        {/* Options - only for create */}
+        {!isEdit && (
+          <Card className="animate-fade-in-up animate-delay-100">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Vote Options</CardTitle>
+                <span
+                  className="text-xs font-medium px-2 py-0.5 rounded-full"
+                  style={{
+                    background: validOptions.length >= 2 ? 'rgba(16,185,129,0.10)' : 'rgba(239,68,68,0.10)',
+                    color: validOptions.length >= 2 ? '#10b981' : '#ef4444',
+                  }}
                 >
-                  <GripVertical className="w-4 h-4" />
-                </div>
-                <div className="flex-1">
-                  <Input
-                    placeholder={`Option ${i + 1}`}
-                    value={opt}
-                    onChange={e => updateOption(i, e.target.value)}
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-9 w-9 shrink-0"
-                  onClick={() => removeOption(i)}
-                  disabled={options.length <= 2}
-                  style={{ color: options.length <= 2 ? 'var(--muted-foreground)' : '#ef4444' }}
-                  title="Remove option"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                  {validOptions.length} / {options.length}
+                </span>
               </div>
-            ))}
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {options.map((opt, i) => (
+                <div key={i} className="flex gap-2 items-center">
+                  <div
+                    className="flex items-center justify-center shrink-0 cursor-grab"
+                    style={{ color: 'var(--muted-foreground)' }}
+                  >
+                    <GripVertical className="w-4 h-4" />
+                  </div>
+                  <div className="flex-1">
+                    <Input
+                      placeholder={`Option ${i + 1}`}
+                      value={opt}
+                      onChange={e => updateOption(i, e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 shrink-0"
+                    onClick={() => removeOption(i)}
+                    disabled={options.length <= 2}
+                    style={{ color: options.length <= 2 ? 'var(--muted-foreground)' : '#ef4444' }}
+                    title="Remove option"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
 
-            {validOptions.length < 2 && (
-              <p className="text-xs" style={{ color: '#ef4444' }}>
-                ⚠ At least 2 valid options are required
-              </p>
-            )}
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addOption}
-              disabled={options.length >= 8}
-              className="w-full gap-2 mt-1"
-            >
-              <Plus className="w-4 h-4" />
-              Add Option
-              {options.length >= 8 && (
-                <span style={{ color: 'var(--muted-foreground)' }}>(max 8)</span>
+              {validOptions.length < 2 && (
+                <p className="text-xs" style={{ color: '#ef4444' }}>
+                  At least 2 valid options are required
+                </p>
               )}
-            </Button>
-          </CardContent>
-        </Card>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addOption}
+                disabled={options.length >= 8}
+                className="w-full gap-2 mt-1"
+              >
+                <Plus className="w-4 h-4" />
+                Add Option
+                {options.length >= 8 && (
+                  <span style={{ color: 'var(--muted-foreground)' }}>(max 8)</span>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Actions */}
         <div className="flex gap-3 animate-fade-in-up animate-delay-200">
@@ -212,7 +256,7 @@ export default function PollFormPage() {
             type="submit"
             className="flex-1"
             loading={isPending}
-            disabled={validOptions.length < 2}
+            disabled={!isEdit && validOptions.length < 2}
           >
             {isEdit ? 'Save Changes' : 'Create Poll'}
           </Button>

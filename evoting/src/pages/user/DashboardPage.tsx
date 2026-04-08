@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Search, Vote, TrendingUp } from 'lucide-react'
 import { Input, Select, EmptyState, Button } from '@/components/ui'
@@ -19,10 +19,26 @@ export default function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState('all')
 
   const { data: polls, isLoading } = useQuery({
-    queryKey: ['polls', search, statusFilter],
-    queryFn: () => pollsApi.getPolls({ search, status: statusFilter }),
+    queryKey: ['polls'],
+    queryFn: () => pollsApi.getPolls(),
     refetchInterval: 30_000,
   })
+
+  // Client-side filtering since the API returns all active polls
+  const filteredPolls = useMemo(() => {
+    if (!polls) return []
+    let result = [...polls]
+    if (statusFilter !== 'all') {
+      result = result.filter(p => p.status === statusFilter)
+    }
+    if (search) {
+      const q = search.toLowerCase()
+      result = result.filter(
+        p => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
+      )
+    }
+    return result
+  }, [polls, statusFilter, search])
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
@@ -35,7 +51,7 @@ export default function DashboardPage() {
         <div className="flex items-start justify-between flex-wrap gap-3">
           <div>
             <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>
-              {greeting}, {user?.name.split(' ')[0]} 👋
+              {greeting}, {user?.name.split(' ')[0]}
             </h1>
             <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
               Browse and participate in active polls
@@ -82,9 +98,9 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => <PollCardSkeleton key={i} />)}
         </div>
-      ) : polls && polls.length > 0 ? (
+      ) : filteredPolls.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {polls.map((poll, i) => (
+          {filteredPolls.map((poll, i) => (
             <div
               key={poll.id}
               className="animate-fade-in-up"
@@ -114,7 +130,7 @@ export default function DashboardPage() {
       )}
 
       {/* Results banner */}
-      {polls && polls.some(p => p.status === 'ended') && statusFilter !== 'ended' && (
+      {filteredPolls.some(p => p.status === 'ended') && statusFilter !== 'ended' && (
         <div
           className="mt-8 p-4 rounded-2xl flex items-center gap-3 animate-fade-in"
           style={{
@@ -141,7 +157,7 @@ export default function DashboardPage() {
             className="text-xs font-semibold shrink-0 transition-colors"
             style={{ color: 'var(--primary)' }}
           >
-            View results →
+            View results
           </button>
         </div>
       )}

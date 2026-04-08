@@ -21,7 +21,7 @@ export function Navbar() {
   const navLinks = isAuthenticated
     ? [
         { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-        ...(user?.role === 'admin'
+        ...(user?.role === 'admin' || user?.role === 'superuser'
           ? [{ to: '/admin', label: 'Admin', icon: <ShieldCheck className="w-4 h-4" /> }]
           : []),
         { to: '/profile', label: 'Profile', icon: <User className="w-4 h-4" /> },
@@ -121,12 +121,12 @@ export function Navbar() {
                 <span className="text-xs font-medium text-[var(--foreground)] max-w-[80px] truncate">
                   {user?.name.split(' ')[0]}
                 </span>
-                {user?.role === 'admin' && (
+                {(user?.role === 'admin' || user?.role === 'superuser') && (
                   <span
                     className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold"
                     style={{ background: 'var(--primary)/15', color: 'var(--primary)' }}
                   >
-                    Admin
+                    {user?.role === 'superuser' ? 'Super' : 'Admin'}
                   </span>
                 )}
               </div>

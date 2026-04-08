@@ -42,12 +42,21 @@ export default function RegisterPage() {
   const onSubmit = async (data: FormData) => {
     setLoading(true)
     try {
-      const res = await authApi.register(data)
-      setAuth(res.user, res.token)
+      const tokens = await authApi.register({
+        email: data.email,
+        name: data.name,
+        password: data.password,
+      })
+      // Set tokens so getMe can authenticate
+      useAuthStore.getState().setTokens(tokens.access_token, tokens.refresh_token)
+      const user = await authApi.getMe()
+      setAuth(user, tokens.access_token, tokens.refresh_token)
       toast.success('Account created successfully!')
       navigate('/dashboard')
     } catch (err: any) {
-      toast.error(err.message || 'Registration failed')
+      const msg = err.response?.data?.detail || err.message || 'Registration failed'
+      toast.error(typeof msg === 'string' ? msg : 'Registration failed')
+      useAuthStore.getState().logout()
     } finally {
       setLoading(false)
     }

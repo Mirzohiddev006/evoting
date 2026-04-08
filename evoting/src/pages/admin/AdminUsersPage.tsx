@@ -1,46 +1,84 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Shield, User, Trash2, Search } from 'lucide-react'
+import { Shield, User, Trash2, Search, Crown } from 'lucide-react'
 import { Button, Input, Card, Modal, Spinner, EmptyState } from '@/components/ui'
-import { usersApi } from '@/api/users.api'
+import { adminApi } from '@/api/admin.api'
 import { useAuthStore } from '@/store/authStore'
 import { formatDate } from '@/lib/utils'
 import toast from 'react-hot-toast'
+import type { UserRole } from '@/types'
 
 export default function AdminUsersPage() {
   const queryClient = useQueryClient()
   const { user: currentUser } = useAuthStore()
   const [search, setSearch] = useState('')
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<number | null>(null)
 
   const { data: users, isLoading } = useQuery({
-    queryKey: ['users'],
-    queryFn: usersApi.getUsers,
+    queryKey: ['adminUsers'],
+    queryFn: adminApi.getUsers,
   })
 
   const { mutate: updateRole } = useMutation({
-    mutationFn: ({ id, role }: { id: string; role: 'user' | 'admin' }) =>
-      usersApi.updateUserRole(id, role),
+    mutationFn: ({ id, role }: { id: number; role: UserRole }) =>
+      adminApi.changeUserRole(id, { role }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['adminUsers'] })
       toast.success('User role updated')
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.detail || 'Failed to update role'
+      toast.error(typeof msg === 'string' ? msg : 'Permission denied or failed to update role')
     },
   })
 
   const { mutate: deleteUser, isPending: deleting } = useMutation({
-    mutationFn: (id: string) => usersApi.deleteUser(id),
+    mutationFn: (id: number) => adminApi.deleteUser(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['adminUsers'] })
       toast.success('User deleted')
       setDeleteTarget(null)
     },
+    onError: (err: any) => {
+      const msg = err.response?.data?.detail || 'Failed to delete user'
+      toast.error(typeof msg === 'string' ? msg : 'Permission denied or failed to delete user')
+    },
   })
 
-  const filtered = users?.filter(u =>
-    !search ||
-    u.name.toLowerCase().includes(search.toLowerCase()) ||
-    u.email.toLowerCase().includes(search.toLowerCase())
-  ) ?? []
+  const filtered = useMemo(() => {
+    if (!users) return []
+    if (!search) return users
+    const q = search.toLowerCase()
+    return users.filter(u =>
+      u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+    )
+  }, [users, search])
+
+  const isSuperuser = currentUser?.role === 'superuser'
+
+  const getNextRole = (currentRole: string): UserRole => {
+    if (currentRole === 'admin') return 'user'
+    return 'admin'
+  }
+
+  const getRoleBadgeStyle = (role: string) => {
+    switch (role) {
+      case 'superuser':
+        return { background: 'rgba(239,68,68,0.10)', color: '#ef4444', borderColor: 'rgba(239,68,68,0.20)' }
+      case 'admin':
+        return { background: 'rgba(168,85,247,0.10)', color: '#a855f7', borderColor: 'rgba(168,85,247,0.20)' }
+      default:
+        return { background: 'rgba(59,130,246,0.10)', color: '#3b82f6', borderColor: 'rgba(59,130,246,0.20)' }
+    }
+  }
+
+  const getRoleIcon = (role: string) => {
+    switch (role) {
+      case 'superuser': return <Crown className="w-3 h-3" />
+      case 'admin': return <Shield className="w-3 h-3" />
+      default: return <User className="w-3 h-3" />
+    }
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -80,10 +118,10 @@ export default function AdminUsersPage() {
           <table className="w-full evote-table">
             <thead>
               <tr>
-                {['User', 'Joined', 'Role', 'Votes', ''].map(h => (
+                {['User', 'Joined', 'Role', ''].map(h => (
                   <th
                     key={h}
-                    className={`text-left ${h === '' ? 'text-right' : ''} ${h === 'Joined' || h === 'Votes' ? 'hidden sm:table-cell' : ''}`}
+                    className={`text-left ${h === '' ? 'text-right' : ''} ${h === 'Joined' ? 'hidden sm:table-cell' : ''}`}
                     style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}
                   >
                     {h}
@@ -96,12 +134,20 @@ export default function AdminUsersPage() {
                 <tr key={u.id} style={{ background: 'var(--card)' }}>
                   <td>
                     <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
-                        style={{ background: 'var(--primary)/12', color: 'var(--primary)' }}
-                      >
-                        {u.name.charAt(0).toUpperCase()}
-                      </div>
+                      {u.avatar ? (
+                        <img
+                          src={u.avatar}
+                          alt={u.name}
+                          className="w-8 h-8 rounded-full object-cover shrink-0"
+                        />
+                      ) : (
+                        <div
+                          className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
+                          style={{ background: 'var(--primary)/12', color: 'var(--primary)' }}
+                        >
+                          {u.name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate" style={{ color: 'var(--foreground)' }}>
                           {u.name}
@@ -117,47 +163,42 @@ export default function AdminUsersPage() {
                   </td>
                   <td className="hidden sm:table-cell">
                     <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                      {formatDate(u.createdAt)}
+                      {formatDate(u.created_at)}
                     </span>
                   </td>
                   <td>
                     <span
                       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border"
-                      style={
-                        u.role === 'admin'
-                          ? { background: 'rgba(168,85,247,0.10)', color: '#a855f7', borderColor: 'rgba(168,85,247,0.20)' }
-                          : { background: 'rgba(59,130,246,0.10)', color: '#3b82f6', borderColor: 'rgba(59,130,246,0.20)' }
-                      }
+                      style={getRoleBadgeStyle(u.role)}
                     >
-                      {u.role === 'admin' ? <Shield className="w-3 h-3" /> : <User className="w-3 h-3" />}
+                      {getRoleIcon(u.role)}
                       {u.role}
-                    </span>
-                  </td>
-                  <td className="hidden sm:table-cell">
-                    <span className="text-sm" style={{ color: 'var(--foreground)' }}>
-                      {u.votedPolls?.length ?? 0}
                     </span>
                   </td>
                   <td>
                     {u.id !== currentUser?.id && (
                       <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => updateRole({ id: u.id, role: u.role === 'admin' ? 'user' : 'admin' })}
-                          className="text-xs"
-                        >
-                          {u.role === 'admin' ? 'Demote' : 'Promote'}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          style={{ color: 'var(--destructive)' }}
-                          onClick={() => setDeleteTarget(u.id)}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
+                        {isSuperuser && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => updateRole({ id: u.id, role: getNextRole(u.role) })}
+                            className="text-xs"
+                          >
+                            {u.role === 'admin' ? 'Demote' : 'Promote'}
+                          </Button>
+                        )}
+                        {(isSuperuser || (currentUser?.role === 'admin' && u.role === 'user')) && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            style={{ color: 'var(--destructive)' }}
+                            onClick={() => setDeleteTarget(u.id)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
                       </div>
                     )}
                   </td>

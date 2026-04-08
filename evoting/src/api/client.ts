@@ -1,31 +1,109 @@
 import axios from 'axios'
-import { useAuthStore } from '@/store/authStore'
+import type { TokenResponse } from '@/types'
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
-  timeout: 10000,
+  timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
 })
 
-// Request interceptor: inject JWT token
+// Dynamically import authStore to avoid circular dependencies
+let getAuthState: () => {
+  accessToken: string | null
+  refreshToken: string | null
+  setTokens: (access: string, refresh: string) => void
+  logout: () => void
+}
+
+async function ensureAuthStore() {
+  if (!getAuthState) {
+    const { useAuthStore } = await import('@/store/authStore')
+    getAuthState = () => useAuthStore.getState()
+  }
+}
+
+// Flag to prevent multiple refresh attempts
+let isRefreshing = false
+let failedQueue: Array<{
+  resolve: (token: string) => void
+  reject: (err: unknown) => void
+}> = []
+
+function processQueue(error: unknown, token: string | null) {
+  failedQueue.forEach(({ resolve, reject }) => {
+    if (error) reject(error)
+    else resolve(token!)
+  })
+  failedQueue = []
+}
+
+// Request interceptor: inject access token
 apiClient.interceptors.request.use(
-  (config) => {
-    const token = useAuthStore.getState().token
-    if (token) config.headers.Authorization = `Bearer ${token}`
+  async (config) => {
+    await ensureAuthStore()
+    const { accessToken } = getAuthState()
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`
+    }
     return config
   },
   (error) => Promise.reject(error),
 )
 
-// Response interceptor: handle 401 globally
+// Response interceptor: handle 401 with token refresh
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      useAuthStore.getState().logout()
+  async (error) => {
+    const originalRequest = error.config
+    await ensureAuthStore()
+
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !originalRequest.url?.includes('/auth/')
+    ) {
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({
+            resolve: (token: string) => {
+              originalRequest.headers.Authorization = `Bearer ${token}`
+              resolve(apiClient(originalRequest))
+            },
+            reject,
+          })
+        })
+      }
+
+      originalRequest._retry = true
+      isRefreshing = true
+
+      try {
+        const { refreshToken } = getAuthState()
+        if (!refreshToken) {
+          throw new Error('No refresh token')
+        }
+
+        const { data } = await axios.post<TokenResponse>(
+          `${API_BASE}/auth/refresh`,
+          { refresh_token: refreshToken },
+          { headers: { 'Content-Type': 'application/json' } },
+        )
+
+        getAuthState().setTokens(data.access_token, data.refresh_token)
+        originalRequest.headers.Authorization = `Bearer ${data.access_token}`
+        processQueue(null, data.access_token)
+        return apiClient(originalRequest)
+      } catch (refreshError) {
+        processQueue(refreshError, null)
+        getAuthState().logout()
+        return Promise.reject(refreshError)
+      } finally {
+        isRefreshing = false
+      }
     }
+
     return Promise.reject(error)
   },
 )

@@ -1,17 +1,13 @@
 // ─── Auth Types ───────────────────────────────────────────────
+export type UserRole = 'user' | 'admin' | 'superuser'
+
 export interface User {
-  id: string
+  id: number
   name: string
   email: string
-  role: 'user' | 'admin'
-  createdAt: string
-  votedPolls?: string[]
-}
-
-export interface AuthState {
-  user: User | null
-  token: string | null
-  isAuthenticated: boolean
+  role: UserRole
+  avatar: string | null
+  created_at: string
 }
 
 export interface LoginPayload {
@@ -20,108 +16,115 @@ export interface LoginPayload {
 }
 
 export interface RegisterPayload {
-  name: string
   email: string
+  name: string
   password: string
+  role?: UserRole
 }
 
-export interface AuthResponse {
-  user: User
-  token: string
+export interface TokenResponse {
+  access_token: string
+  refresh_token: string
+  token_type: string
+}
+
+export interface RefreshPayload {
+  refresh_token: string
+}
+
+export interface UserUpdatePayload {
+  name?: string
+  email?: string
 }
 
 // ─── Poll Types ────────────────────────────────────────────────
 export type PollStatus = 'draft' | 'active' | 'ended' | 'paused'
 
 export interface PollOption {
-  id: string
-  pollId: string
+  id: number
+  poll_id: number
   text: string
-  voteCount: number
+  vote_count: number
 }
 
 export interface Poll {
-  id: string
+  id: number
   title: string
   description: string
-  startDate: string
-  endDate: string
-  status: PollStatus
+  start_date: string
+  end_date: string
+  status: string
+  created_by: number
+  created_at: string
+  options?: PollOption[]
+}
+
+export interface PollWithOptions extends Poll {
   options: PollOption[]
-  totalVotes: number
-  createdBy: string
-  createdAt: string
 }
 
 export interface CreatePollPayload {
   title: string
   description: string
-  startDate: string
-  endDate: string
+  start_date: string
+  end_date: string
   options: string[]
 }
 
-export interface UpdatePollPayload extends Partial<CreatePollPayload> {
-  status?: PollStatus
+export interface UpdatePollPayload {
+  title?: string
+  description?: string
+  start_date?: string
+  end_date?: string
 }
 
 // ─── Vote Types ────────────────────────────────────────────────
-export interface Vote {
-  id: string
-  userId: string
-  pollId: string
-  optionId: string
-  createdAt: string
+export interface VoteCreate {
+  option_id: number
 }
 
-export interface CastVotePayload {
-  pollId: string
-  optionId: string
+export interface VoteOut {
+  id: number
+  user_id: number
+  poll_id: number
+  option_id: number
+  voted_at: string
 }
 
-export interface VoteResult {
-  optionId: string
-  optionText: string
-  voteCount: number
+export interface OptionResult {
+  option_id: number
+  text: string
+  vote_count: number
   percentage: number
 }
 
 export interface PollResults {
-  pollId: string
-  pollTitle: string
-  totalVotes: number
-  results: VoteResult[]
-  hasVoted: boolean
-  userVote?: string
+  poll_id: number
+  total_votes: number
+  results: OptionResult[]
 }
 
-// ─── Admin Stats ───────────────────────────────────────────────
-export interface AdminStats {
-  totalPolls: number
-  activePolls: number
-  totalUsers: number
-  totalVotes: number
-  recentActivity: ActivityItem[]
+// ─── Admin Types ──────────────────────────────────────────────
+export interface OptionCreatePayload {
+  text: string
 }
 
-export interface ActivityItem {
-  id: string
-  type: 'vote' | 'poll_created' | 'user_registered'
-  description: string
-  timestamp: string
+export interface UserRoleUpdate {
+  role: UserRole
 }
 
-// ─── API Response ──────────────────────────────────────────────
-export interface ApiResponse<T> {
-  data: T
-  message?: string
-  success: boolean
+// ─── Stats Types ──────────────────────────────────────────────
+export interface PollStats {
+  poll_id: number
+  total_votes: number
+  results: OptionResult[]
 }
 
-export interface PaginatedResponse<T> {
-  data: T[]
-  total: number
-  page: number
-  limit: number
-  totalPages: number
+// ─── API Error ────────────────────────────────────────────────
+export interface ValidationError {
+  detail: Array<{
+    loc: (string | number)[]
+    msg: string
+    type: string
+  }>
 }

@@ -6,9 +6,7 @@ import {
   ResponsiveContainer, Legend, CartesianGrid,
 } from 'recharts'
 import { Button, Card, CardContent, CardHeader, CardTitle, Spinner } from '@/components/ui'
-import { votesApi } from '@/api/votes.api'
 import { pollsApi } from '@/api/polls.api'
-import { useAuthStore } from '@/store/authStore'
 import { CHART_COLORS } from '@/lib/utils'
 import jsPDF from 'jspdf'
 import toast from 'react-hot-toast'
@@ -24,19 +22,19 @@ const TOOLTIP_STYLE = {
 
 export default function ResultsPage() {
   const { id } = useParams<{ id: string }>()
+  const pollId = Number(id)
   const navigate = useNavigate()
-  const { user } = useAuthStore()
 
   const { data: poll } = useQuery({
-    queryKey: ['poll', id],
-    queryFn: () => pollsApi.getPoll(id!),
-    enabled: !!id,
+    queryKey: ['poll', pollId],
+    queryFn: () => pollsApi.getPoll(pollId),
+    enabled: !!id && !isNaN(pollId),
   })
 
   const { data: results, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['results', id],
-    queryFn: () => votesApi.getPollResults(id!, user?.id),
-    enabled: !!id,
+    queryKey: ['results', pollId],
+    queryFn: () => pollsApi.getResults(pollId),
+    enabled: !!id && !isNaN(pollId),
     refetchInterval: 10_000,
   })
 
@@ -46,11 +44,11 @@ export default function ResultsPage() {
     doc.setFontSize(18)
     doc.text(poll.title, 20, 20)
     doc.setFontSize(11)
-    doc.text(`Total votes: ${results.totalVotes}`, 20, 35)
+    doc.text(`Total votes: ${results.total_votes}`, 20, 35)
     doc.text(`Generated: ${new Date().toLocaleString()}`, 20, 45)
     let y = 60
     results.results.forEach(r => {
-      doc.text(`${r.optionText}: ${r.voteCount} votes (${r.percentage}%)`, 20, y)
+      doc.text(`${r.text}: ${r.vote_count} votes (${r.percentage}%)`, 20, y)
       y += 10
     })
     doc.save(`${poll.title.replace(/\s+/g, '_')}_results.pdf`)
@@ -66,10 +64,10 @@ export default function ResultsPage() {
   }
   if (!results) return null
 
-  const sorted   = [...results.results].sort((a, b) => b.voteCount - a.voteCount)
+  const sorted   = [...results.results].sort((a, b) => b.vote_count - a.vote_count)
   const winner   = sorted[0]
-  const pieData  = sorted.map(r => ({ name: r.optionText, value: r.voteCount }))
-  const barData  = sorted.map(r => ({ name: r.optionText, votes: r.voteCount, pct: r.percentage }))
+  const pieData  = sorted.map(r => ({ name: r.text, value: r.vote_count }))
+  const barData  = sorted.map(r => ({ name: r.text, votes: r.vote_count, pct: r.percentage }))
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -89,7 +87,7 @@ export default function ResultsPage() {
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap animate-fade-in-up">
         <div>
           <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>
-            {results.pollTitle}
+            {poll?.title ?? 'Poll Results'}
           </h1>
           <div className="flex items-center gap-2 mt-1">
             <span
@@ -125,13 +123,13 @@ export default function ResultsPage() {
           {
             icon: <Users className="w-4.5 h-4.5" style={{ color: 'var(--primary)' }} />,
             iconBg: 'var(--primary)/10',
-            value: results.totalVotes.toLocaleString(),
+            value: results.total_votes.toLocaleString(),
             label: 'Total votes',
           },
           {
             icon: <Trophy className="w-4.5 h-4.5" style={{ color: '#10b981' }} />,
             iconBg: 'rgba(16,185,129,0.10)',
-            value: winner?.optionText ?? '—',
+            value: winner?.text ?? '—',
             label: 'Leading option',
             truncate: true,
           },
@@ -175,7 +173,7 @@ export default function ResultsPage() {
         </CardHeader>
         <CardContent className="space-y-4 pt-0">
           {sorted.map((r, i) => (
-            <div key={r.optionId}>
+            <div key={r.option_id}>
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2 min-w-0">
                   <div
@@ -183,23 +181,15 @@ export default function ResultsPage() {
                     style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
                   />
                   <span className="text-sm font-medium truncate" style={{ color: 'var(--foreground)' }}>
-                    {r.optionText}
+                    {r.text}
                   </span>
-                  {results.userVote === r.optionId && (
-                    <span
-                      className="text-[11px] px-1.5 py-0.5 rounded-full border font-semibold shrink-0"
-                      style={{ background: 'rgba(59,130,246,0.10)', color: '#3b82f6', borderColor: 'rgba(59,130,246,0.20)' }}
-                    >
-                      Your vote
-                    </span>
-                  )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-sm font-bold" style={{ color: CHART_COLORS[i % CHART_COLORS.length] }}>
                     {r.percentage}%
                   </span>
                   <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                    ({r.voteCount.toLocaleString()})
+                    ({r.vote_count.toLocaleString()})
                   </span>
                 </div>
               </div>
@@ -229,7 +219,7 @@ export default function ResultsPage() {
             <CardTitle>Pie Chart</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
-            {results.totalVotes > 0 ? (
+            {results.total_votes > 0 ? (
               <ResponsiveContainer width="100%" height={240}>
                 <PieChart>
                   <Pie

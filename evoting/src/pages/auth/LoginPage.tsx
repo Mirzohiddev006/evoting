@@ -21,28 +21,28 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
   })
 
   const onSubmit = async (data: FormData) => {
     setLoading(true)
     try {
-      const res = await authApi.login(data)
-      setAuth(res.user, res.token)
-      toast.success(`Welcome back, ${res.user.name.split(' ')[0]}!`)
-      navigate(res.user.role === 'admin' ? '/admin' : '/dashboard')
+      const tokens = await authApi.login(data)
+      // Temporarily set tokens so the getMe request can use the access token
+      useAuthStore.getState().setTokens(tokens.access_token, tokens.refresh_token)
+      const user = await authApi.getMe()
+      setAuth(user, tokens.access_token, tokens.refresh_token)
+      toast.success(`Welcome back, ${user.name.split(' ')[0]}!`)
+      navigate(user.role === 'admin' || user.role === 'superuser' ? '/admin' : '/dashboard')
     } catch (err: any) {
-      toast.error(err.message || 'Login failed')
+      const msg = err.response?.data?.detail || err.message || 'Login failed'
+      toast.error(typeof msg === 'string' ? msg : 'Login failed')
+      // Clear any partially set tokens
+      useAuthStore.getState().logout()
     } finally {
       setLoading(false)
     }
-  }
-
-  const fillDemo = (role: 'admin' | 'user') => {
-    const email = role === 'admin' ? 'alice@example.com' : 'bob@example.com'
-    setValue('email', email)
-    setValue('password', 'password123')
   }
 
   return (
@@ -120,47 +120,6 @@ export default function LoginPage() {
                 {!loading && <ArrowRight className="w-4 h-4" />}
               </Button>
             </form>
-
-            {/* Demo accounts */}
-            <div
-              className="mt-5 p-3.5 rounded-xl"
-              style={{
-                background: 'var(--surface)',
-                border: '1px solid var(--border)',
-              }}
-            >
-              <p className="text-xs font-semibold mb-2.5" style={{ color: 'var(--muted-foreground)' }}>
-                DEMO ACCOUNTS
-              </p>
-              <div className="flex gap-2">
-                {(['admin', 'user'] as const).map(role => (
-                  <button
-                    key={role}
-                    type="button"
-                    onClick={() => fillDemo(role)}
-                    className="flex-1 text-xs py-1.5 px-2 rounded-lg font-medium transition-all duration-150 capitalize"
-                    style={{
-                      background: 'var(--accent)',
-                      color: 'var(--foreground)',
-                      border: '1px solid var(--border)',
-                    }}
-                    onMouseEnter={e => {
-                      (e.currentTarget as HTMLElement).style.borderColor = 'var(--primary)'
-                      ;(e.currentTarget as HTMLElement).style.color = 'var(--primary)'
-                    }}
-                    onMouseLeave={e => {
-                      (e.currentTarget as HTMLElement).style.borderColor = 'var(--border)'
-                      ;(e.currentTarget as HTMLElement).style.color = 'var(--foreground)'
-                    }}
-                  >
-                    Fill {role}
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11px] mt-2" style={{ color: 'var(--muted-foreground)' }}>
-                Password: any 6+ characters
-              </p>
-            </div>
           </CardContent>
         </Card>
 

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Edit2, Trash2, Play, Pause, BarChart2, Search } from 'lucide-react'
+import { Plus, Edit2, Trash2, Play, Square, BarChart2, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button, Input, Card, Modal, Spinner, EmptyState } from '@/components/ui'
 import { pollsApi } from '@/api/polls.api'
+import { adminApi } from '@/api/admin.api'
 import { formatDate, getStatusLabel } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
@@ -17,30 +18,66 @@ const STATUS_STYLE: Record<string, { bg: string; text: string; border: string; d
 export default function AdminPollsPage() {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<number | null>(null)
 
   const { data: polls, isLoading } = useQuery({
-    queryKey: ['polls', search],
-    queryFn: () => pollsApi.getPolls({ search }),
+    queryKey: ['polls'],
+    queryFn: () => pollsApi.getPolls(),
   })
 
+  const filteredPolls = useMemo(() => {
+    if (!polls) return []
+    if (!search) return polls
+    const q = search.toLowerCase()
+    return polls.filter(p =>
+      p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
+    )
+  }, [polls, search])
+
   const { mutate: deletePoll, isPending: deleting } = useMutation({
-    mutationFn: (id: string) => pollsApi.deletePoll(id),
+    mutationFn: (id: number) => adminApi.deletePoll(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['polls'] })
       toast.success('Poll deleted')
       setDeleteTarget(null)
     },
-    onError: () => toast.error('Failed to delete poll'),
-  })
-
-  const { mutate: toggleStatus } = useMutation({
-    mutationFn: (id: string) => pollsApi.togglePollStatus(id),
-    onSuccess: poll => {
-      queryClient.invalidateQueries({ queryKey: ['polls'] })
-      toast.success(`Poll ${poll.status === 'active' ? 'started' : 'paused'}`)
+    onError: (err: any) => {
+      const msg = err.response?.data?.detail || 'Failed to delete poll'
+      toast.error(typeof msg === 'string' ? msg : 'Failed to delete poll')
     },
   })
+
+  const { mutate: startPoll } = useMutation({
+    mutationFn: (id: number) => adminApi.startPoll(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['polls'] })
+      toast.success('Poll started')
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.detail || 'Failed to start poll'
+      toast.error(typeof msg === 'string' ? msg : 'Failed to start poll')
+    },
+  })
+
+  const { mutate: stopPoll } = useMutation({
+    mutationFn: (id: number) => adminApi.stopPoll(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['polls'] })
+      toast.success('Poll stopped')
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.detail || 'Failed to stop poll'
+      toast.error(typeof msg === 'string' ? msg : 'Failed to stop poll')
+    },
+  })
+
+  const handleToggle = (poll: { id: number; status: string }) => {
+    if (poll.status === 'active') {
+      stopPoll(poll.id)
+    } else {
+      startPoll(poll.id)
+    }
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -78,7 +115,7 @@ export default function AdminPollsPage() {
         <div className="flex justify-center py-20">
           <Spinner className="w-8 h-8" />
         </div>
-      ) : !polls?.length ? (
+      ) : !filteredPolls?.length ? (
         <EmptyState
           icon={<BarChart2 className="w-14 h-14" />}
           title="No polls yet"
@@ -103,16 +140,13 @@ export default function AdminPollsPage() {
                 <th className="text-left" style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
                   Status
                 </th>
-                <th className="text-left hidden sm:table-cell" style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
-                  Votes
-                </th>
                 <th className="text-right" style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
                   Actions
                 </th>
               </tr>
             </thead>
             <tbody>
-              {polls.map(poll => {
+              {filteredPolls.map(poll => {
                 const ss = STATUS_STYLE[poll.status] ?? STATUS_STYLE.ended
                 return (
                   <tr key={poll.id} style={{ background: 'var(--card)' }}>
@@ -121,12 +155,12 @@ export default function AdminPollsPage() {
                         {poll.title.length > 42 ? poll.title.slice(0, 42) + '…' : poll.title}
                       </p>
                       <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                        {poll.options.length} options
+                        {(poll.options ?? []).length} options
                       </p>
                     </td>
                     <td className="hidden sm:table-cell">
                       <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                        {formatDate(poll.startDate)} → {formatDate(poll.endDate)}
+                        {formatDate(poll.start_date)} → {formatDate(poll.end_date)}
                       </span>
                     </td>
                     <td>
@@ -137,12 +171,7 @@ export default function AdminPollsPage() {
                         {poll.status === 'active' && (
                           <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: ss.dot }} />
                         )}
-                        {getStatusLabel(poll.status)}
-                      </span>
-                    </td>
-                    <td className="hidden sm:table-cell">
-                      <span className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>
-                        {poll.totalVotes.toLocaleString()}
+                        {getStatusLabel(poll.status as any)}
                       </span>
                     </td>
                     <td>
@@ -156,12 +185,12 @@ export default function AdminPollsPage() {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
-                          onClick={() => toggleStatus(poll.id)}
-                          disabled={poll.status === 'ended' || poll.status === 'draft'}
-                          title={poll.status === 'active' ? 'Pause poll' : 'Start poll'}
+                          onClick={() => handleToggle(poll)}
+                          disabled={poll.status === 'ended'}
+                          title={poll.status === 'active' ? 'Stop poll' : 'Start poll'}
                         >
                           {poll.status === 'active'
-                            ? <Pause className="w-3.5 h-3.5" />
+                            ? <Square className="w-3.5 h-3.5" />
                             : <Play className="w-3.5 h-3.5" />
                           }
                         </Button>

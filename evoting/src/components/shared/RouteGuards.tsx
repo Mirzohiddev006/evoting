@@ -10,7 +10,9 @@ export function ProtectedRoute() {
 export function AdminRoute() {
   const { isAuthenticated, user } = useAuthStore()
   if (!isAuthenticated) return <Navigate to="/login" replace />
-  if (user?.role !== 'admin') return <Navigate to="/dashboard" replace />
+  if (user?.role !== 'admin' && user?.role !== 'superuser') {
+    return <Navigate to="/dashboard" replace />
+  }
   return <Outlet />
 }
 

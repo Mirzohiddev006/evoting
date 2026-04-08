@@ -18,7 +18,8 @@ interface PollCardProps {
 
 export function PollCard({ poll, showResults }: PollCardProps) {
   const s = STATUS_STYLES[poll.status] ?? STATUS_STYLES.ended
-  const label = getStatusLabel(poll.status)
+  const label = getStatusLabel(poll.status as any)
+  const totalVotes = (poll.options ?? []).reduce((sum, o) => sum + (o.vote_count ?? 0), 0)
 
   return (
     <Link
@@ -86,16 +87,16 @@ export function PollCard({ poll, showResults }: PollCardProps) {
           >
             <span className="flex items-center gap-1.5">
               <Calendar className="w-3 h-3 shrink-0" />
-              {formatDate(poll.startDate)} – {formatDate(poll.endDate)}
+              {formatDate(poll.start_date)} – {formatDate(poll.end_date)}
             </span>
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1.5">
                 <Users className="w-3 h-3 shrink-0" />
-                {poll.totalVotes.toLocaleString()} votes
+                {totalVotes.toLocaleString()} votes
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3 h-3 shrink-0" />
-                {poll.options.length} options
+                {(poll.options ?? []).length} options
               </span>
             </div>
           </div>
