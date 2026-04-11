@@ -7,6 +7,7 @@ import { Vote, Mail, Lock, User, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import { Button, Input, Card, CardContent } from '@/components/ui'
 import { useAuthStore } from '@/store/authStore'
 import { authApi } from '@/api/auth.api'
+import { getErrorMessage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 const schema = z.object({
@@ -53,9 +54,8 @@ export default function RegisterPage() {
       setAuth(user, tokens.access_token, tokens.refresh_token)
       toast.success('Account created successfully!')
       navigate('/dashboard')
-    } catch (err: any) {
-      const msg = err.response?.data?.detail || err.message || 'Registration failed'
-      toast.error(typeof msg === 'string' ? msg : 'Registration failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Registration failed'))
       useAuthStore.getState().logout()
     } finally {
       setLoading(false)

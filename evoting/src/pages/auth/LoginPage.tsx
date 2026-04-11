@@ -7,6 +7,7 @@ import { Vote, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import { Button, Input, Card, CardContent } from '@/components/ui'
 import { useAuthStore } from '@/store/authStore'
 import { authApi } from '@/api/auth.api'
+import { getErrorMessage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 const schema = z.object({
@@ -35,9 +36,8 @@ export default function LoginPage() {
       setAuth(user, tokens.access_token, tokens.refresh_token)
       toast.success(`Welcome back, ${user.name.split(' ')[0]}!`)
       navigate(user.role === 'admin' || user.role === 'superuser' ? '/admin' : '/dashboard')
-    } catch (err: any) {
-      const msg = err.response?.data?.detail || err.message || 'Login failed'
-      toast.error(typeof msg === 'string' ? msg : 'Login failed')
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Login failed'))
       // Clear any partially set tokens
       useAuthStore.getState().logout()
     } finally {

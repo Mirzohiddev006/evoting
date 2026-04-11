@@ -11,6 +11,11 @@ import type {
 } from '@/types'
 
 export const adminApi = {
+  async getPolls(): Promise<PollWithOptions[]> {
+    const { data } = await apiClient.get<PollWithOptions[]>('/admin/polls')
+    return data
+  },
+
   // ─── Polls ──────────────────────────────────────────
   async createPoll(payload: CreatePollPayload): Promise<PollWithOptions> {
     const { data } = await apiClient.post<PollWithOptions>('/admin/polls', payload)

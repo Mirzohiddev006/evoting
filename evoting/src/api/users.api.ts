@@ -2,6 +2,11 @@ import { apiClient } from './client'
 import type { User, UserUpdatePayload } from '@/types'
 
 export const usersApi = {
+  async getUsers(): Promise<User[]> {
+    const { data } = await apiClient.get<User[]>('/users')
+    return data
+  },
+
   async getMe(): Promise<User> {
     const { data } = await apiClient.get<User>('/users/me')
     return data
@@ -15,9 +20,7 @@ export const usersApi = {
   async uploadAvatar(file: File): Promise<User> {
     const formData = new FormData()
     formData.append('file', file)
-    const { data } = await apiClient.post<User>('/users/me/avatar', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    const { data } = await apiClient.post<User>('/users/me/avatar', formData)
     return data
   },
 }

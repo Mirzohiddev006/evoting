@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { BarChart2, TrendingUp, Users, Vote } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, Spinner } from '@/components/ui'
 import { MetricCard } from '@/components/shared/MetricCard'
-import { pollsApi } from '@/api/polls.api'
 import { statsApi } from '@/api/stats.api'
 import { adminApi } from '@/api/admin.api'
 import { CHART_COLORS, getStatusLabel } from '@/lib/utils'
@@ -22,9 +21,8 @@ const TOOLTIP_STYLE = {
 
 const STATUS_STYLE: Record<string, { bg: string; text: string; border: string }> = {
   active:  { bg: 'rgba(16,185,129,0.10)', text: '#10b981', border: 'rgba(16,185,129,0.20)' },
-  ended:   { bg: 'var(--muted)',           text: 'var(--muted-foreground)', border: 'var(--border)' },
+  closed:  { bg: 'var(--muted)',           text: 'var(--muted-foreground)', border: 'var(--border)' },
   draft:   { bg: 'rgba(245,158,11,0.10)', text: '#f59e0b', border: 'rgba(245,158,11,0.20)' },
-  paused:  { bg: 'rgba(249,115,22,0.10)', text: '#f97316', border: 'rgba(249,115,22,0.20)' },
 }
 
 export default function AdminStatsPage() {
@@ -34,8 +32,8 @@ export default function AdminStatsPage() {
   })
 
   const { data: polls, isLoading } = useQuery({
-    queryKey: ['polls'],
-    queryFn: () => pollsApi.getPolls(),
+    queryKey: ['adminPolls'],
+    queryFn: () => adminApi.getPolls(),
   })
 
   const { data: users } = useQuery({
@@ -60,21 +58,15 @@ export default function AdminStatsPage() {
     return sum + optVotes
   }, 0) ?? 0
 
-  // Try to extract from system stats if available
-  const parsedStats = typeof systemStats === 'object' && systemStats !== null
-    ? systemStats as Record<string, any>
-    : null
-
-  const displayTotalPolls = parsedStats?.total_polls ?? totalPolls
-  const displayActivePolls = parsedStats?.active_polls ?? activePolls
-  const displayTotalUsers = parsedStats?.total_users ?? totalUsers
-  const displayTotalVotes = parsedStats?.total_votes ?? totalVotes
+  const displayTotalPolls = systemStats?.total_polls ?? totalPolls
+  const displayActivePolls = systemStats?.active_polls ?? activePolls
+  const displayTotalUsers = systemStats?.total_users ?? totalUsers
+  const displayTotalVotes = systemStats?.total_votes ?? totalVotes
 
   const pollsByStatus = [
     { name: 'Active', value: polls?.filter(p => p.status === 'active').length ?? 0 },
-    { name: 'Ended',  value: polls?.filter(p => p.status === 'ended').length ?? 0  },
+    { name: 'Closed', value: polls?.filter(p => p.status === 'closed').length ?? 0  },
     { name: 'Draft',  value: polls?.filter(p => p.status === 'draft').length ?? 0  },
-    { name: 'Paused', value: polls?.filter(p => p.status === 'paused').length ?? 0 },
   ].filter(d => d.value > 0)
 
   const topPolls = polls
@@ -210,7 +202,7 @@ export default function AdminStatsPage() {
               </thead>
               <tbody>
                 {polls.map(poll => {
-                  const ss = STATUS_STYLE[poll.status] ?? STATUS_STYLE.ended
+                  const ss = STATUS_STYLE[poll.status] ?? STATUS_STYLE.closed
                   const pollVotes = (poll.options ?? []).reduce((s, o) => s + (o.vote_count ?? 0), 0)
                   return (
                     <tr key={poll.id} style={{ background: 'var(--card)' }}>
@@ -224,7 +216,7 @@ export default function AdminStatsPage() {
                           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border"
                           style={{ background: ss.bg, color: ss.text, borderColor: ss.border }}
                         >
-                          {getStatusLabel(poll.status as any)}
+                          {getStatusLabel(poll.status)}
                         </span>
                       </td>
                       <td>

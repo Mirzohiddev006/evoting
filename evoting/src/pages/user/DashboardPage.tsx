@@ -9,7 +9,7 @@ import { useAuthStore } from '@/store/authStore'
 const STATUS_OPTIONS = [
   { value: 'all',    label: 'All Polls'  },
   { value: 'active', label: 'Active'     },
-  { value: 'ended',  label: 'Ended'      },
+  { value: 'closed', label: 'Closed'     },
   { value: 'draft',  label: 'Upcoming'   },
 ]
 
@@ -34,7 +34,7 @@ export default function DashboardPage() {
     if (search) {
       const q = search.toLowerCase()
       result = result.filter(
-        p => p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
+        p => p.title.toLowerCase().includes(q) || (p.description ?? '').toLowerCase().includes(q)
       )
     }
     return result
@@ -106,7 +106,7 @@ export default function DashboardPage() {
               className="animate-fade-in-up"
               style={{ animationDelay: `${i * 55}ms`, opacity: 0 }}
             >
-              <PollCard poll={poll} showResults={poll.status === 'ended'} />
+              <PollCard poll={poll} showResults={poll.status === 'closed'} />
             </div>
           ))}
         </div>
@@ -130,7 +130,7 @@ export default function DashboardPage() {
       )}
 
       {/* Results banner */}
-      {filteredPolls.some(p => p.status === 'ended') && statusFilter !== 'ended' && (
+      {filteredPolls.some(p => p.status === 'closed') && statusFilter !== 'closed' && (
         <div
           className="mt-8 p-4 rounded-2xl flex items-center gap-3 animate-fade-in"
           style={{
@@ -149,11 +149,11 @@ export default function DashboardPage() {
               Past poll results available
             </p>
             <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-              View detailed analytics for ended polls
+              View detailed analytics for closed polls
             </p>
           </div>
           <button
-            onClick={() => setStatusFilter('ended')}
+            onClick={() => setStatusFilter('closed')}
             className="text-xs font-semibold shrink-0 transition-colors"
             style={{ color: 'var(--primary)' }}
           >

@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import { Card, CardContent, Button, Skeleton } from '@/components/ui'
 import { MetricCard } from '@/components/shared/MetricCard'
 import { statsApi } from '@/api/stats.api'
-import { pollsApi } from '@/api/polls.api'
 import { adminApi } from '@/api/admin.api'
 
 const quickActions = [
@@ -21,8 +20,8 @@ export default function AdminDashboardPage() {
   })
 
   const { data: polls } = useQuery({
-    queryKey: ['polls'],
-    queryFn: () => pollsApi.getPolls(),
+    queryKey: ['adminPolls'],
+    queryFn: () => adminApi.getPolls(),
     refetchInterval: 30_000,
   })
 
@@ -41,15 +40,10 @@ export default function AdminDashboardPage() {
     return sum + optVotes
   }, 0) ?? 0
 
-  // Try to extract stats from system stats if it's an object
-  const parsedStats = typeof systemStats === 'object' && systemStats !== null
-    ? systemStats as Record<string, any>
-    : null
-
-  const displayTotalPolls = parsedStats?.total_polls ?? totalPolls
-  const displayActivePolls = parsedStats?.active_polls ?? activePolls
-  const displayTotalUsers = parsedStats?.total_users ?? totalUsers
-  const displayTotalVotes = parsedStats?.total_votes ?? totalVotes
+  const displayTotalPolls = systemStats?.total_polls ?? totalPolls
+  const displayActivePolls = systemStats?.active_polls ?? activePolls
+  const displayTotalUsers = systemStats?.total_users ?? totalUsers
+  const displayTotalVotes = systemStats?.total_votes ?? totalVotes
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">

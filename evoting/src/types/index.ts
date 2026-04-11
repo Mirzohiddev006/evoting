@@ -1,4 +1,3 @@
-// ─── Auth Types ───────────────────────────────────────────────
 export type UserRole = 'user' | 'admin' | 'superuser'
 
 export interface User {
@@ -33,12 +32,11 @@ export interface RefreshPayload {
 }
 
 export interface UserUpdatePayload {
-  name?: string
-  email?: string
+  name?: string | null
+  email?: string | null
 }
 
-// ─── Poll Types ────────────────────────────────────────────────
-export type PollStatus = 'draft' | 'active' | 'ended' | 'paused'
+export type PollStatus = 'draft' | 'active' | 'closed'
 
 export interface PollOption {
   id: number
@@ -50,10 +48,10 @@ export interface PollOption {
 export interface Poll {
   id: number
   title: string
-  description: string
+  description: string | null
   start_date: string
   end_date: string
-  status: string
+  status: PollStatus | string
   created_by: number
   created_at: string
   options?: PollOption[]
@@ -65,20 +63,19 @@ export interface PollWithOptions extends Poll {
 
 export interface CreatePollPayload {
   title: string
-  description: string
+  description?: string | null
   start_date: string
   end_date: string
   options: string[]
 }
 
 export interface UpdatePollPayload {
-  title?: string
-  description?: string
-  start_date?: string
-  end_date?: string
+  title?: string | null
+  description?: string | null
+  start_date?: string | null
+  end_date?: string | null
 }
 
-// ─── Vote Types ────────────────────────────────────────────────
 export interface VoteCreate {
   option_id: number
 }
@@ -104,7 +101,6 @@ export interface PollResults {
   results: OptionResult[]
 }
 
-// ─── Admin Types ──────────────────────────────────────────────
 export interface OptionCreatePayload {
   text: string
 }
@@ -113,14 +109,23 @@ export interface UserRoleUpdate {
   role: UserRole
 }
 
-// ─── Stats Types ──────────────────────────────────────────────
+export interface SystemStats {
+  total_users: number
+  total_polls: number
+  active_polls: number
+  total_votes: number
+}
+
 export interface PollStats {
   poll_id: number
   total_votes: number
   results: OptionResult[]
 }
 
-// ─── API Error ────────────────────────────────────────────────
+export interface ApiRoot {
+  message: string
+}
+
 export interface ValidationError {
   detail: Array<{
     loc: (string | number)[]

@@ -1,12 +1,19 @@
 import axios from 'axios'
 import type { TokenResponse } from '@/types'
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api'
+const DEFAULT_API_BASE = 'https://e-voting-system-rubj.onrender.com/api'
+
+function normalizeApiBaseUrl(url: string) {
+  const cleanUrl = url.replace(/\/+$/, '')
+  return cleanUrl.endsWith('/api') ? cleanUrl : `${cleanUrl}/api`
+}
+
+const API_BASE = normalizeApiBaseUrl(import.meta.env.VITE_API_URL || DEFAULT_API_BASE)
 
 export const apiClient = axios.create({
   baseURL: API_BASE,
   timeout: 15000,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { Accept: 'application/json' },
 })
 
 // Dynamically import authStore to avoid circular dependencies

@@ -1,7 +1,12 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { format, parseISO } from 'date-fns'
+import axios from 'axios'
 import type { PollStatus } from '@/types'
+
+interface ApiErrorData {
+  detail?: string | Array<{ msg?: string }>
+}
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -17,23 +22,47 @@ export function formatDateTime(date: string) {
   catch { return date }
 }
 
-export function getStatusLabel(status: PollStatus) {
+export function getStatusLabel(status: PollStatus | string) {
   const labels: Record<PollStatus, string> = {
     active: 'Active',
-    ended:  'Ended',
+    closed: 'Closed',
     draft:  'Upcoming',
-    paused: 'Paused',
   }
-  return labels[status] ?? status
+  return labels[status as PollStatus] ?? status
 }
 
 // Legacy – kept for compatibility, use inline styles with STATUS_STYLE maps instead
-export function getStatusColor(status: PollStatus) {
+export function getStatusColor(status: PollStatus | string) {
+  void status
   return ''
 }
 
 export function truncate(str: string, n: number) {
   return str.length > n ? str.slice(0, n - 1) + '…' : str
+}
+
+export function getErrorMessage(error: unknown, fallback: string) {
+  if (axios.isAxiosError<ApiErrorData>(error)) {
+    const detail = error.response?.data?.detail
+
+    if (typeof detail === 'string') {
+      return detail
+    }
+
+    const firstDetailMessage = Array.isArray(detail)
+      ? detail.find(item => typeof item.msg === 'string')?.msg
+      : undefined
+
+    if (firstDetailMessage) {
+      return firstDetailMessage
+    }
+  }
+
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+
+  return fallback
 }
 
 export const CHART_COLORS = [

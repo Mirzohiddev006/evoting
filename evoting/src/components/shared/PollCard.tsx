@@ -6,9 +6,8 @@ import type { Poll } from '@/types'
 
 const STATUS_STYLES: Record<string, { dot: string; text: string; bg: string; border: string }> = {
   active:  { dot: '#10b981', text: '#10b981', bg: 'rgba(16,185,129,0.10)', border: 'rgba(16,185,129,0.20)' },
-  ended:   { dot: '',        text: 'var(--muted-foreground)', bg: 'var(--muted)', border: 'var(--border)' },
+  closed:  { dot: '',        text: 'var(--muted-foreground)', bg: 'var(--muted)', border: 'var(--border)' },
   draft:   { dot: '#f59e0b', text: '#f59e0b', bg: 'rgba(245,158,11,0.10)', border: 'rgba(245,158,11,0.20)' },
-  paused:  { dot: '#f97316', text: '#f97316', bg: 'rgba(249,115,22,0.10)', border: 'rgba(249,115,22,0.20)' },
 }
 
 interface PollCardProps {
@@ -17,8 +16,8 @@ interface PollCardProps {
 }
 
 export function PollCard({ poll, showResults }: PollCardProps) {
-  const s = STATUS_STYLES[poll.status] ?? STATUS_STYLES.ended
-  const label = getStatusLabel(poll.status as any)
+  const s = STATUS_STYLES[poll.status] ?? STATUS_STYLES.closed
+  const label = getStatusLabel(poll.status)
   const totalVotes = (poll.options ?? []).reduce((sum, o) => sum + (o.vote_count ?? 0), 0)
 
   return (
@@ -74,7 +73,7 @@ export function PollCard({ poll, showResults }: PollCardProps) {
             className="text-xs leading-relaxed mb-4 flex-1"
             style={{ color: 'var(--muted-foreground)' }}
           >
-            {truncate(poll.description, 110)}
+            {truncate(poll.description ?? '', 110)}
           </p>
 
           {/* Meta */}

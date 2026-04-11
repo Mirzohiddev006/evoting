@@ -5,11 +5,14 @@ import type {
   VoteCreate,
   VoteOut,
   PollResults,
+  PollStatus,
 } from '@/types'
 
 export const pollsApi = {
-  async getPolls(): Promise<Poll[]> {
-    const { data } = await apiClient.get<Poll[]>('/polls')
+  async getPolls(status?: PollStatus): Promise<Poll[]> {
+    const { data } = await apiClient.get<Poll[]>('/polls', {
+      params: status ? { status } : undefined,
+    })
     return data
   },
 

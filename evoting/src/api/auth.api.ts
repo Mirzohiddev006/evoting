@@ -13,10 +13,11 @@ export const authApi = {
     return data
   },
 
-  async register(payload: RegisterPayload, role: string = 'user'): Promise<TokenResponse> {
+  async register(payload: RegisterPayload, role = payload.role ?? 'user'): Promise<TokenResponse> {
     const { data } = await apiClient.post<TokenResponse>(
-      `/auth/register?role=${encodeURIComponent(role)}`,
+      '/auth/register',
       payload,
+      { params: { role } },
     )
     return data
   },

@@ -1,21 +1,20 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Calendar, Users, CheckCircle2, AlertCircle, BarChart2, Lock } from 'lucide-react'
-import { Button, Card, CardContent, Spinner } from '@/components/ui'
+import { ArrowLeft, Calendar, Users, AlertCircle, BarChart2, Lock } from 'lucide-react'
+import { Button, Spinner } from '@/components/ui'
 import { pollsApi } from '@/api/polls.api'
-import { formatDateTime, getStatusLabel } from '@/lib/utils'
+import { formatDateTime, getErrorMessage, getStatusLabel } from '@/lib/utils'
 import { CHART_COLORS } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 const STATUS_DOT: Record<string, string> = {
-  active: '#10b981', draft: '#f59e0b', paused: '#f97316', ended: '',
+  active: '#10b981', draft: '#f59e0b', closed: '',
 }
 const STATUS_STYLE: Record<string, { bg: string; text: string; border: string }> = {
   active:  { bg: 'rgba(16,185,129,0.10)', text: '#10b981',                  border: 'rgba(16,185,129,0.20)' },
-  ended:   { bg: 'var(--muted)',           text: 'var(--muted-foreground)',   border: 'var(--border)' },
+  closed:  { bg: 'var(--muted)',           text: 'var(--muted-foreground)',   border: 'var(--border)' },
   draft:   { bg: 'rgba(245,158,11,0.10)', text: '#f59e0b',                  border: 'rgba(245,158,11,0.20)' },
-  paused:  { bg: 'rgba(249,115,22,0.10)', text: '#f97316',                  border: 'rgba(249,115,22,0.20)' },
 }
 
 export default function PollDetailPage() {
@@ -46,9 +45,8 @@ export default function PollDetailPage() {
       toast.success('Your vote has been recorded!')
       setSelected(null)
     },
-    onError: (err: any) => {
-      const msg = err.response?.data?.detail || err.message || 'Failed to cast vote'
-      toast.error(typeof msg === 'string' ? msg : 'Failed to cast vote')
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, 'Failed to cast vote'))
     },
   })
 
@@ -72,10 +70,10 @@ export default function PollDetailPage() {
 
   const totalVotes = results?.total_votes ?? 0
   const isActive   = poll.status === 'active'
-  const isEnded    = poll.status === 'ended'
+  const isClosed   = poll.status === 'closed'
   // If results exist and total_votes > 0, we show results; voting is possible if active
   const canVote    = isActive
-  const ss         = STATUS_STYLE[poll.status] ?? STATUS_STYLE.ended
+  const ss         = STATUS_STYLE[poll.status] ?? STATUS_STYLE.closed
 
   return (
     <div className="max-w-xl mx-auto px-4 sm:px-6 py-8">
@@ -101,7 +99,7 @@ export default function PollDetailPage() {
             {poll.status === 'active' && (
               <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: STATUS_DOT.active }} />
             )}
-            {getStatusLabel(poll.status as any)}
+            {getStatusLabel(poll.status)}
           </span>
         </div>
 
@@ -127,8 +125,8 @@ export default function PollDetailPage() {
         </div>
       </div>
 
-      {/* Notice banner for ended polls */}
-      {isEnded && (
+      {/* Notice banner for closed polls */}
+      {isClosed && (
         <div
           className="mb-5 p-3.5 rounded-xl flex items-center gap-3 animate-fade-in"
           style={{
@@ -139,7 +137,7 @@ export default function PollDetailPage() {
           <BarChart2 className="w-4 h-4 shrink-0" style={{ color: '#f59e0b' }} />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>
-              This poll has ended
+              This poll is closed
             </p>
             <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
               Final results are shown below
@@ -155,7 +153,7 @@ export default function PollDetailPage() {
         </div>
       )}
 
-      {!isActive && !isEnded && (
+      {!isActive && !isClosed && (
         <div
           className="mb-5 p-3.5 rounded-xl flex items-center gap-3 animate-fade-in"
           style={{
@@ -280,7 +278,7 @@ export default function PollDetailPage() {
         </div>
       )}
 
-      {(isEnded || totalVotes > 0) && (
+      {(isClosed || totalVotes > 0) && (
         <div className="mt-4">
           <Link to={`/results/${poll.id}`}>
             <Button variant="outline" className="w-full gap-2">

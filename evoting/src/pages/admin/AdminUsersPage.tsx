@@ -4,7 +4,7 @@ import { Shield, User, Trash2, Search, Crown } from 'lucide-react'
 import { Button, Input, Card, Modal, Spinner, EmptyState } from '@/components/ui'
 import { adminApi } from '@/api/admin.api'
 import { useAuthStore } from '@/store/authStore'
-import { formatDate } from '@/lib/utils'
+import { formatDate, getErrorMessage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import type { UserRole } from '@/types'
 
@@ -26,9 +26,8 @@ export default function AdminUsersPage() {
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] })
       toast.success('User role updated')
     },
-    onError: (err: any) => {
-      const msg = err.response?.data?.detail || 'Failed to update role'
-      toast.error(typeof msg === 'string' ? msg : 'Permission denied or failed to update role')
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, 'Permission denied or failed to update role'))
     },
   })
 
@@ -39,9 +38,8 @@ export default function AdminUsersPage() {
       toast.success('User deleted')
       setDeleteTarget(null)
     },
-    onError: (err: any) => {
-      const msg = err.response?.data?.detail || 'Failed to delete user'
-      toast.error(typeof msg === 'string' ? msg : 'Permission denied or failed to delete user')
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, 'Permission denied or failed to delete user'))
     },
   })
 

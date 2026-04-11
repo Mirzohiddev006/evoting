@@ -4,7 +4,7 @@ import { Mail, Calendar, CheckCircle2, Vote, Camera, Save } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, Skeleton, Button, Input } from '@/components/ui'
 import { useAuthStore } from '@/store/authStore'
 import { usersApi } from '@/api/users.api'
-import { formatDate } from '@/lib/utils'
+import { formatDate, getErrorMessage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 export default function ProfilePage() {
@@ -33,9 +33,8 @@ export default function ProfilePage() {
       setEditing(false)
       toast.success('Profile updated!')
     },
-    onError: (err: any) => {
-      const msg = err.response?.data?.detail || err.message || 'Failed to update profile'
-      toast.error(typeof msg === 'string' ? msg : 'Failed to update profile')
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, 'Failed to update profile'))
     },
   })
 
@@ -46,9 +45,8 @@ export default function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['profile'] })
       toast.success('Avatar uploaded!')
     },
-    onError: (err: any) => {
-      const msg = err.response?.data?.detail || err.message || 'Failed to upload avatar'
-      toast.error(typeof msg === 'string' ? msg : 'Failed to upload avatar')
+    onError: (err: unknown) => {
+      toast.error(getErrorMessage(err, 'Failed to upload avatar'))
     },
   })
 

@@ -8,6 +8,7 @@ import { ArrowLeft, Plus, Trash2, GripVertical } from 'lucide-react'
 import { Button, Input, Textarea, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { pollsApi } from '@/api/polls.api'
 import { adminApi } from '@/api/admin.api'
+import { getErrorMessage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 const schema = z.object({
@@ -43,13 +44,10 @@ export default function PollFormPage() {
     if (existing) {
       reset({
         title:       existing.title,
-        description: existing.description,
+        description: existing.description ?? '',
         startDate:   existing.start_date.slice(0, 16),
         endDate:     existing.end_date.slice(0, 16),
       })
-      if (existing.options && existing.options.length > 0) {
-        setOptions(existing.options.map(o => o.text))
-      }
     }
   }, [existing, reset])
 
@@ -65,13 +63,13 @@ export default function PollFormPage() {
       })
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['adminPolls'] })
       qc.invalidateQueries({ queryKey: ['polls'] })
       toast.success('Poll created!')
       navigate('/admin/polls')
     },
-    onError: (e: any) => {
-      const msg = e.response?.data?.detail || e.message || 'Something went wrong'
-      toast.error(typeof msg === 'string' ? msg : 'Failed to create poll')
+    onError: (e: unknown) => {
+      toast.error(getErrorMessage(e, 'Failed to create poll'))
     },
   })
 
@@ -85,14 +83,14 @@ export default function PollFormPage() {
       })
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['adminPolls'] })
       qc.invalidateQueries({ queryKey: ['polls'] })
       qc.invalidateQueries({ queryKey: ['poll', pollId] })
       toast.success('Poll updated!')
       navigate('/admin/polls')
     },
-    onError: (e: any) => {
-      const msg = e.response?.data?.detail || e.message || 'Something went wrong'
-      toast.error(typeof msg === 'string' ? msg : 'Failed to update poll')
+    onError: (e: unknown) => {
+      toast.error(getErrorMessage(e, 'Failed to update poll'))
     },
   })
 
