@@ -2,13 +2,15 @@ import { Navigate, Outlet } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 
 export function ProtectedRoute() {
-  const { isAuthenticated } = useAuthStore()
+  const { hasHydrated, isAuthenticated } = useAuthStore()
+  if (!hasHydrated) return null
   if (!isAuthenticated) return <Navigate to="/login" replace />
   return <Outlet />
 }
 
 export function AdminRoute() {
-  const { isAuthenticated, user } = useAuthStore()
+  const { hasHydrated, isAuthenticated, user } = useAuthStore()
+  if (!hasHydrated) return null
   if (!isAuthenticated) return <Navigate to="/login" replace />
   if (user?.role !== 'admin' && user?.role !== 'superuser') {
     return <Navigate to="/dashboard" replace />
@@ -17,7 +19,8 @@ export function AdminRoute() {
 }
 
 export function GuestRoute() {
-  const { isAuthenticated } = useAuthStore()
+  const { hasHydrated, isAuthenticated } = useAuthStore()
+  if (!hasHydrated) return null
   if (isAuthenticated) return <Navigate to="/dashboard" replace />
   return <Outlet />
 }
