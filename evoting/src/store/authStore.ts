@@ -25,7 +25,7 @@ export const useAuthStore = create<AuthStore>()(
       accessToken: null,
       refreshToken: null,
       isAuthenticated: false,
-      hasHydrated: false,
+      hasHydrated: true,
 
       get token() {
         return get().accessToken
@@ -73,8 +73,9 @@ export const useAuthStore = create<AuthStore>()(
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,
       }),
-      onRehydrateStorage: () => (state) => {
-        state?.finishHydration()
+      onRehydrateStorage: (state) => (rehydratedState) => {
+        const nextState = rehydratedState ?? state
+        nextState.finishHydration()
       },
     },
   ),

@@ -20,11 +20,11 @@ export function Navbar() {
 
   const navLinks = isAuthenticated
     ? [
-        { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+        { to: '/dashboard', label: 'Bosh sahifa', icon: <LayoutDashboard className="w-4 h-4" /> },
         ...(user?.role === 'admin' || user?.role === 'superuser'
-          ? [{ to: '/admin', label: 'Admin', icon: <ShieldCheck className="w-4 h-4" /> }]
+          ? [{ to: '/admin', label: 'Admin panel', icon: <ShieldCheck className="w-4 h-4" /> }]
           : []),
-        { to: '/profile', label: 'Profile', icon: <User className="w-4 h-4" /> },
+        { to: '/profile', label: 'Profil', icon: <User className="w-4 h-4" /> },
       ]
     : []
 
@@ -60,7 +60,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop Nav */}
+        {/* Desktop navigatsiya */}
         <nav className="hidden md:flex items-center gap-0.5 flex-1 ml-4">
           {navLinks.map(link => (
             <Link
@@ -79,12 +79,12 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Right */}
+        {/* O'ng tomon */}
         <div className="flex items-center gap-1.5">
-          {/* Theme toggle */}
+          {/* Mavzuni almashtirish */}
           <button
             onClick={toggleTheme}
-            aria-label="Toggle theme"
+            aria-label="Mavzuni almashtirish"
             className="h-8 w-8 rounded-lg flex items-center justify-center transition-all duration-150"
             style={{
               border: '1px solid var(--border)',
@@ -107,7 +107,7 @@ export function Navbar() {
 
           {isAuthenticated ? (
             <>
-              {/* User chip */}
+              {/* Foydalanuvchi belgisi */}
               <div
                 className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg cursor-default"
                 style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
@@ -126,7 +126,7 @@ export function Navbar() {
                     className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold"
                     style={{ background: 'var(--primary)/15', color: 'var(--primary)' }}
                   >
-                    {user?.role === 'superuser' ? 'Super' : 'Admin'}
+                    {user?.role === 'superuser' ? 'Superadmin' : 'Admin'}
                   </span>
                 )}
               </div>
@@ -135,19 +135,19 @@ export function Navbar() {
                 size="icon"
                 onClick={handleLogout}
                 className="h-8 w-8 text-[var(--muted-foreground)] hover:text-red-500 hover:bg-red-500/10"
-                aria-label="Sign out"
+                aria-label="Chiqish"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </Button>
             </>
           ) : (
             <div className="hidden md:flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/login')}>Sign In</Button>
-              <Button size="sm" onClick={() => navigate('/register')}>Get Started</Button>
+              <Button variant="ghost" size="sm" onClick={() => navigate('/login')}>Kirish</Button>
+              <Button size="sm" onClick={() => navigate('/register')}>Boshlash</Button>
             </div>
           )}
 
-          {/* Mobile toggle */}
+          {/* Mobil menyu */}
           <button
             className="md:hidden h-8 w-8 rounded-lg flex items-center justify-center"
             style={{
@@ -156,14 +156,14 @@ export function Navbar() {
               background: 'transparent',
             }}
             onClick={() => setMobileOpen(v => !v)}
-            aria-label="Toggle menu"
+            aria-label="Menyuni almashtirish"
           >
             {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobil menyu */}
       {mobileOpen && (
         <div
           className="md:hidden px-4 pb-3 pt-2 flex flex-col gap-1 animate-slide-down"
@@ -190,11 +190,11 @@ export function Navbar() {
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="flex-1"
                 onClick={() => { navigate('/login'); setMobileOpen(false) }}>
-                Sign In
+                Kirish
               </Button>
               <Button size="sm" className="flex-1"
                 onClick={() => { navigate('/register'); setMobileOpen(false) }}>
-                Get Started
+                Boshlash
               </Button>
             </div>
           ) : (
@@ -203,7 +203,7 @@ export function Navbar() {
               className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-red-500 hover:bg-red-500/10 transition-all"
             >
               <LogOut className="w-4 h-4" />
-              Sign Out
+              Chiqish
             </button>
           )}
         </div>

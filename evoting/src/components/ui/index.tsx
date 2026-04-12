@@ -339,7 +339,7 @@ export const Modal = ({
             <button
               onClick={onClose}
               className="ml-4 shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--accent)] transition-all"
-              aria-label="Close"
+              aria-label="Yopish"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />

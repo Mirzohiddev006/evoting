@@ -4,7 +4,7 @@ import { Plus, Edit2, Trash2, Play, Square, BarChart2, Search } from 'lucide-rea
 import { Link } from 'react-router-dom'
 import { Button, Input, Card, Modal, Spinner, EmptyState } from '@/components/ui'
 import { adminApi } from '@/api/admin.api'
-import { formatDate, getErrorMessage, getStatusLabel } from '@/lib/utils'
+import { formatCount, formatDate, getErrorMessage, getStatusLabel } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 const STATUS_STYLE: Record<string, { bg: string; text: string; border: string; dot?: string }> = {
@@ -37,11 +37,11 @@ export default function AdminPollsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminPolls'] })
       queryClient.invalidateQueries({ queryKey: ['polls'] })
-      toast.success('Poll deleted')
+      toast.success("So'rovnoma o'chirildi")
       setDeleteTarget(null)
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, 'Failed to delete poll'))
+      toast.error(getErrorMessage(err, "So'rovnomani o'chirib bo'lmadi"))
     },
   })
 
@@ -50,10 +50,10 @@ export default function AdminPollsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminPolls'] })
       queryClient.invalidateQueries({ queryKey: ['polls'] })
-      toast.success('Poll started')
+      toast.success("So'rovnoma boshlandi")
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, 'Failed to start poll'))
+      toast.error(getErrorMessage(err, "So'rovnomani boshlab bo'lmadi"))
     },
   })
 
@@ -62,10 +62,10 @@ export default function AdminPollsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminPolls'] })
       queryClient.invalidateQueries({ queryKey: ['polls'] })
-      toast.success('Poll stopped')
+      toast.success("So'rovnoma to'xtatildi")
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, 'Failed to stop poll'))
+      toast.error(getErrorMessage(err, "So'rovnomani to'xtatib bo'lmadi"))
     },
   })
 
@@ -83,16 +83,16 @@ export default function AdminPollsPage() {
       <div className="flex items-center justify-between mb-6 animate-fade-in-up">
         <div>
           <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>
-            Poll Management
+            So'rovnomalarni boshqarish
           </h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-            {polls?.length ?? 0} polls total
+            {formatCount(polls?.length ?? 0, "so'rovnoma")} jami
           </p>
         </div>
         <Link to="/admin/polls/create">
           <Button className="gap-2">
             <Plus className="w-4 h-4" />
-            New Poll
+            Yangi so'rovnoma
           </Button>
         </Link>
       </div>
@@ -100,7 +100,7 @@ export default function AdminPollsPage() {
       {/* Search */}
       <div className="mb-4 animate-fade-in-up animate-delay-100">
         <Input
-          placeholder="Search polls…"
+          placeholder="So'rovnomalarni qidirish..."
           leftIcon={<Search className="w-4 h-4" />}
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -116,11 +116,11 @@ export default function AdminPollsPage() {
       ) : !filteredPolls?.length ? (
         <EmptyState
           icon={<BarChart2 className="w-14 h-14" />}
-          title="No polls yet"
-          description="Create your first poll to get started"
+          title="Hozircha so'rovnoma yo'q"
+          description="Boshlash uchun birinchi so'rovnomani yarating"
           action={
             <Link to="/admin/polls/create">
-              <Button className="gap-2"><Plus className="w-4 h-4" />Create Poll</Button>
+              <Button className="gap-2"><Plus className="w-4 h-4" />So'rovnoma yaratish</Button>
             </Link>
           }
         />
@@ -130,16 +130,16 @@ export default function AdminPollsPage() {
             <thead>
               <tr>
                 <th className="text-left" style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
-                  Poll
+                  So'rovnoma
                 </th>
                 <th className="text-left hidden sm:table-cell" style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
-                  Dates
+                  Sanalar
                 </th>
                 <th className="text-left" style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
-                  Status
+                  Holat
                 </th>
                 <th className="text-right" style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
-                  Actions
+                  Amallar
                 </th>
               </tr>
             </thead>
@@ -150,15 +150,15 @@ export default function AdminPollsPage() {
                   <tr key={poll.id} style={{ background: 'var(--card)' }}>
                     <td>
                       <p className="font-medium text-sm" style={{ color: 'var(--foreground)' }}>
-                        {poll.title.length > 42 ? poll.title.slice(0, 42) + '…' : poll.title}
+                        {poll.title.length > 42 ? poll.title.slice(0, 42) + '...' : poll.title}
                       </p>
                       <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                        {(poll.options ?? []).length} options
+                        {formatCount((poll.options ?? []).length, 'variant')}
                       </p>
                     </td>
                     <td className="hidden sm:table-cell">
                       <span className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                        {formatDate(poll.start_date)} → {formatDate(poll.end_date)}
+                        {formatDate(poll.start_date)} {'->'} {formatDate(poll.end_date)}
                       </span>
                     </td>
                     <td>
@@ -175,7 +175,7 @@ export default function AdminPollsPage() {
                     <td>
                       <div className="flex items-center justify-end gap-1.5">
                         <Link to={`/results/${poll.id}`}>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" title="View results">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" title="Natijalarni ko'rish">
                             <BarChart2 className="w-3.5 h-3.5" />
                           </Button>
                         </Link>
@@ -185,7 +185,7 @@ export default function AdminPollsPage() {
                           className="h-8 w-8"
                           onClick={() => handleToggle(poll)}
                           disabled={poll.status === 'closed'}
-                          title={poll.status === 'active' ? 'Stop poll' : 'Start poll'}
+                          title={poll.status === 'active' ? "So'rovnomani to'xtatish" : "So'rovnomani boshlash"}
                         >
                           {poll.status === 'active'
                             ? <Square className="w-3.5 h-3.5" />
@@ -193,7 +193,7 @@ export default function AdminPollsPage() {
                           }
                         </Button>
                         <Link to={`/admin/polls/edit/${poll.id}`}>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit poll">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" title="So'rovnomani tahrirlash">
                             <Edit2 className="w-3.5 h-3.5" />
                           </Button>
                         </Link>
@@ -201,7 +201,7 @@ export default function AdminPollsPage() {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
-                          title="Delete poll"
+                          title="So'rovnomani o'chirish"
                           style={{ color: 'var(--destructive)' }}
                           onClick={() => setDeleteTarget(poll.id)}
                         >
@@ -221,17 +221,17 @@ export default function AdminPollsPage() {
       <Modal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        title="Delete Poll"
-        description="This action cannot be undone."
+        title="So'rovnomani o'chirish"
+        description="Bu amalni qaytarib bo'lmaydi."
         size="sm"
       >
         <p className="text-sm mb-5" style={{ color: 'var(--muted-foreground)' }}>
-          All votes associated with this poll will be permanently removed.
-          Are you sure you want to proceed?
+          Bu so'rovnoma bilan bog'liq barcha ovozlar butunlay o'chiriladi.
+          Davom etishga ishonchingiz komilmi?
         </p>
         <div className="flex gap-2.5">
           <Button variant="outline" className="flex-1" onClick={() => setDeleteTarget(null)}>
-            Cancel
+            Bekor qilish
           </Button>
           <Button
             variant="destructive"
@@ -239,7 +239,7 @@ export default function AdminPollsPage() {
             loading={deleting}
             onClick={() => deleteTarget && deletePoll(deleteTarget)}
           >
-            Delete Poll
+            So'rovnomani o'chirish
           </Button>
         </div>
       </Modal>

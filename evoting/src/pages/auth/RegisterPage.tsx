@@ -11,12 +11,12 @@ import { getErrorMessage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 const schema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'At least 6 characters required'),
+  name: z.string().min(2, "Ism kamida 2 ta belgidan iborat bo'lishi kerak"),
+  email: z.string().email("Email manzil noto'g'ri"),
+  password: z.string().min(6, 'Kamida 6 ta belgi kerak'),
   confirmPassword: z.string(),
 }).refine(d => d.password === d.confirmPassword, {
-  message: "Passwords don't match",
+  message: 'Parollar mos kelmadi',
   path: ['confirmPassword'],
 })
 type FormData = z.infer<typeof schema>
@@ -48,14 +48,14 @@ export default function RegisterPage() {
         name: data.name,
         password: data.password,
       })
-      // Set tokens so getMe can authenticate
+      // getMe so'rovi ishlashi uchun tokenlarni saqlaymiz.
       useAuthStore.getState().setTokens(tokens.access_token, tokens.refresh_token)
       const user = await authApi.getMe()
       setAuth(user, tokens.access_token, tokens.refresh_token)
-      toast.success('Account created successfully!')
+      toast.success('Hisob muvaffaqiyatli yaratildi!')
       navigate('/dashboard')
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Registration failed'))
+      toast.error(getErrorMessage(err, "Ro'yxatdan o'tish amalga oshmadi"))
       useAuthStore.getState().logout()
     } finally {
       setLoading(false)
@@ -88,10 +88,10 @@ export default function RegisterPage() {
             <Vote className="w-6 h-6" style={{ color: 'var(--primary-foreground)' }} />
           </div>
           <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>
-            Create account
+            Hisob yaratish
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>
-            Join EVote to participate in polls
+            So'rovnomalarda qatnashish uchun EVote'ga qo'shiling
           </p>
         </div>
 
@@ -99,8 +99,8 @@ export default function RegisterPage() {
           <CardContent className="p-6">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <Input
-                label="Full name"
-                placeholder="John Doe"
+                label="To'liq ism"
+                placeholder="Ali Valiyev"
                 autoComplete="name"
                 leftIcon={<User className="w-4 h-4" />}
                 error={errors.name?.message}
@@ -109,20 +109,20 @@ export default function RegisterPage() {
               <Input
                 label="Email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder="siz@example.com"
                 autoComplete="email"
                 leftIcon={<Mail className="w-4 h-4" />}
                 error={errors.email?.message}
                 {...register('email')}
               />
 
-              {/* Password with strength */}
+              {/* Parol kuchi */}
               <div>
                 <div className="relative">
                   <Input
-                    label="Password"
+                    label="Parol"
                     type={showPw ? 'text' : 'password'}
-                    placeholder="••••••••"
+                    placeholder="********"
                     autoComplete="new-password"
                     leftIcon={<Lock className="w-4 h-4" />}
                     error={errors.password?.message}
@@ -131,7 +131,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPw(v => !v)}
-                    aria-label={showPw ? 'Hide password' : 'Show password'}
+                    aria-label={showPw ? 'Parolni yashirish' : "Parolni ko'rsatish"}
                     className="absolute right-3 transition-colors"
                     style={{
                       top: errors.password ? '32px' : '31px',
@@ -164,19 +164,19 @@ export default function RegisterPage() {
                       ))}
                     </div>
                     <span
-                      className="text-xs font-semibold capitalize w-12"
+                      className="text-xs font-semibold w-14"
                       style={{ color: STRENGTH_COLORS[strength] }}
                     >
-                      {strength}
+                      {{ weak: 'Zaif', medium: "O'rtacha", strong: 'Kuchli' }[strength]}
                     </span>
                   </div>
                 )}
               </div>
 
               <Input
-                label="Confirm password"
+                label="Parolni tasdiqlang"
                 type="password"
-                placeholder="••••••••"
+                placeholder="********"
                 autoComplete="new-password"
                 leftIcon={<Lock className="w-4 h-4" />}
                 error={errors.confirmPassword?.message}
@@ -184,7 +184,7 @@ export default function RegisterPage() {
               />
 
               <Button type="submit" className="w-full gap-2" size="lg" loading={loading}>
-                Create Account
+                Hisob yaratish
                 {!loading && <ArrowRight className="w-4 h-4" />}
               </Button>
             </form>
@@ -192,13 +192,13 @@ export default function RegisterPage() {
         </Card>
 
         <p className="text-center text-sm mt-5" style={{ color: 'var(--muted-foreground)' }}>
-          Already have an account?{' '}
+          Hisobingiz bormi?{' '}
           <Link
             to="/login"
             className="font-semibold transition-colors"
             style={{ color: 'var(--primary)' }}
           >
-            Sign in
+            Kirish
           </Link>
         </p>
       </div>

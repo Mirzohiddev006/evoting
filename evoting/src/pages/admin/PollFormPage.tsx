@@ -12,12 +12,12 @@ import { getErrorMessage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 const schema = z.object({
-  title:       z.string().min(5, 'At least 5 characters'),
-  description: z.string().min(10, 'At least 10 characters'),
-  startDate:   z.string().min(1, 'Required'),
-  endDate:     z.string().min(1, 'Required'),
+  title:       z.string().min(5, 'Kamida 5 ta belgi kerak'),
+  description: z.string().min(10, 'Kamida 10 ta belgi kerak'),
+  startDate:   z.string().min(1, 'Majburiy maydon'),
+  endDate:     z.string().min(1, 'Majburiy maydon'),
 }).refine(d => new Date(d.endDate) > new Date(d.startDate), {
-  message: 'End date must be after start date',
+  message: 'Tugash sanasi boshlanish sanasidan keyin bo\'lishi kerak',
   path: ['endDate'],
 })
 type FormData = z.infer<typeof schema>
@@ -65,11 +65,11 @@ export default function PollFormPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['adminPolls'] })
       qc.invalidateQueries({ queryKey: ['polls'] })
-      toast.success('Poll created!')
+      toast.success("So'rovnoma yaratildi!")
       navigate('/admin/polls')
     },
     onError: (e: unknown) => {
-      toast.error(getErrorMessage(e, 'Failed to create poll'))
+      toast.error(getErrorMessage(e, "So'rovnomani yaratib bo'lmadi"))
     },
   })
 
@@ -86,11 +86,11 @@ export default function PollFormPage() {
       qc.invalidateQueries({ queryKey: ['adminPolls'] })
       qc.invalidateQueries({ queryKey: ['polls'] })
       qc.invalidateQueries({ queryKey: ['poll', pollId] })
-      toast.success('Poll updated!')
+      toast.success("So'rovnoma yangilandi!")
       navigate('/admin/polls')
     },
     onError: (e: unknown) => {
-      toast.error(getErrorMessage(e, 'Failed to update poll'))
+      toast.error(getErrorMessage(e, "So'rovnomani yangilab bo'lmadi"))
     },
   })
 
@@ -121,45 +121,45 @@ export default function PollFormPage() {
         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--muted-foreground)' }}
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to polls
+        So'rovnomalarga qaytish
       </button>
 
       <h1
         className="text-xl font-bold mb-6 animate-fade-in-up"
         style={{ color: 'var(--foreground)' }}
       >
-        {isEdit ? 'Edit Poll' : 'Create New Poll'}
+        {isEdit ? "So'rovnomani tahrirlash" : "Yangi so'rovnoma yaratish"}
       </h1>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         {/* Poll details */}
         <Card className="animate-fade-in-up">
           <CardHeader>
-            <CardTitle>Poll Details</CardTitle>
+            <CardTitle>So'rovnoma tafsilotlari</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <Input
-              label="Poll Title"
-              placeholder="e.g. Best Framework 2025"
+              label="So'rovnoma nomi"
+              placeholder="Masalan: 2025-yilning eng yaxshi frameworki"
               error={errors.title?.message}
               {...register('title')}
             />
             <Textarea
-              label="Description"
-              placeholder="Describe what this poll is about…"
+              label="Tavsif"
+              placeholder="Bu so'rovnoma nima haqida ekanini yozing..."
               rows={3}
               error={errors.description?.message}
               {...register('description')}
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Start Date & Time"
+                label="Boshlanish sanasi va vaqti"
                 type="datetime-local"
                 error={errors.startDate?.message}
                 {...register('startDate')}
               />
               <Input
-                label="End Date & Time"
+                label="Tugash sanasi va vaqti"
                 type="datetime-local"
                 error={errors.endDate?.message}
                 {...register('endDate')}
@@ -168,12 +168,12 @@ export default function PollFormPage() {
           </CardContent>
         </Card>
 
-        {/* Options - only for create */}
+        {/* Variantlar faqat yaratishda kiritiladi */}
         {!isEdit && (
           <Card className="animate-fade-in-up animate-delay-100">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle>Vote Options</CardTitle>
+                <CardTitle>Ovoz variantlari</CardTitle>
                 <span
                   className="text-xs font-medium px-2 py-0.5 rounded-full"
                   style={{
@@ -196,7 +196,7 @@ export default function PollFormPage() {
                   </div>
                   <div className="flex-1">
                     <Input
-                      placeholder={`Option ${i + 1}`}
+                      placeholder={`Variant ${i + 1}`}
                       value={opt}
                       onChange={e => updateOption(i, e.target.value)}
                     />
@@ -209,7 +209,7 @@ export default function PollFormPage() {
                     onClick={() => removeOption(i)}
                     disabled={options.length <= 2}
                     style={{ color: options.length <= 2 ? 'var(--muted-foreground)' : '#ef4444' }}
-                    title="Remove option"
+                    title="Variantni olib tashlash"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -218,7 +218,7 @@ export default function PollFormPage() {
 
               {validOptions.length < 2 && (
                 <p className="text-xs" style={{ color: '#ef4444' }}>
-                  At least 2 valid options are required
+                  Kamida 2 ta to'g'ri variant kerak
                 </p>
               )}
 
@@ -231,9 +231,9 @@ export default function PollFormPage() {
                 className="w-full gap-2 mt-1"
               >
                 <Plus className="w-4 h-4" />
-                Add Option
+                Variant qo'shish
                 {options.length >= 8 && (
-                  <span style={{ color: 'var(--muted-foreground)' }}>(max 8)</span>
+                  <span style={{ color: 'var(--muted-foreground)' }}>(maks. 8)</span>
                 )}
               </Button>
             </CardContent>
@@ -248,7 +248,7 @@ export default function PollFormPage() {
             className="flex-1"
             onClick={() => navigate(-1)}
           >
-            Cancel
+            Bekor qilish
           </Button>
           <Button
             type="submit"
@@ -256,7 +256,7 @@ export default function PollFormPage() {
             loading={isPending}
             disabled={!isEdit && validOptions.length < 2}
           >
-            {isEdit ? 'Save Changes' : 'Create Poll'}
+            {isEdit ? "O'zgarishlarni saqlash" : "So'rovnoma yaratish"}
           </Button>
         </div>
       </form>

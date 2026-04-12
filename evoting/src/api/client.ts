@@ -89,7 +89,7 @@ apiClient.interceptors.response.use(
       try {
         const { refreshToken } = getAuthState()
         if (!refreshToken) {
-          throw new Error('No refresh token')
+          throw new Error("Yangilash tokeni yo'q")
         }
 
         const { data } = await axios.post<TokenResponse>(

@@ -11,8 +11,8 @@ import { getErrorMessage } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 const schema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'At least 6 characters required'),
+  email: z.string().email("Email manzil noto'g'ri"),
+  password: z.string().min(6, 'Kamida 6 ta belgi kerak'),
 })
 type FormData = z.infer<typeof schema>
 
@@ -30,15 +30,15 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const tokens = await authApi.login(data)
-      // Temporarily set tokens so the getMe request can use the access token
+      // getMe so'rovi access token bilan ishlashi uchun tokenlarni vaqtincha saqlaymiz.
       useAuthStore.getState().setTokens(tokens.access_token, tokens.refresh_token)
       const user = await authApi.getMe()
       setAuth(user, tokens.access_token, tokens.refresh_token)
-      toast.success(`Welcome back, ${user.name.split(' ')[0]}!`)
+      toast.success(`Xush kelibsiz, ${user.name.split(' ')[0]}!`)
       navigate(user.role === 'admin' || user.role === 'superuser' ? '/admin' : '/dashboard')
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Login failed'))
-      // Clear any partially set tokens
+      toast.error(getErrorMessage(err, 'Kirish amalga oshmadi'))
+      // Qisman saqlangan tokenlarni tozalaymiz.
       useAuthStore.getState().logout()
     } finally {
       setLoading(false)
@@ -70,9 +70,9 @@ export default function LoginPage() {
           >
             <Vote className="w-6 h-6" style={{ color: 'var(--primary-foreground)' }} />
           </div>
-          <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>Welcome back</h1>
+          <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>Qaytganingiz bilan</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--muted-foreground)' }}>
-            Sign in to your EVote account
+            EVote hisobingizga kiring
           </p>
         </div>
 
@@ -82,7 +82,7 @@ export default function LoginPage() {
               <Input
                 label="Email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder="siz@example.com"
                 autoComplete="email"
                 leftIcon={<Mail className="w-4 h-4" />}
                 error={errors.email?.message}
@@ -91,9 +91,9 @@ export default function LoginPage() {
 
               <div className="relative">
                 <Input
-                  label="Password"
+                  label="Parol"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••"
+                  placeholder="********"
                   autoComplete="current-password"
                   leftIcon={<Lock className="w-4 h-4" />}
                   error={errors.password?.message}
@@ -102,7 +102,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(v => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? 'Parolni yashirish' : "Parolni ko'rsatish"}
                   className="absolute right-3 transition-colors"
                   style={{
                     top: errors.password ? '32px' : '31px',
@@ -116,7 +116,7 @@ export default function LoginPage() {
               </div>
 
               <Button type="submit" className="w-full gap-2" loading={loading} size="lg">
-                Sign In
+                Kirish
                 {!loading && <ArrowRight className="w-4 h-4" />}
               </Button>
             </form>
@@ -124,13 +124,13 @@ export default function LoginPage() {
         </Card>
 
         <p className="text-center text-sm mt-5" style={{ color: 'var(--muted-foreground)' }}>
-          Don't have an account?{' '}
+          Hisobingiz yo'qmi?{' '}
           <Link
             to="/register"
             className="font-semibold transition-colors"
             style={{ color: 'var(--primary)' }}
           >
-            Create one
+            Ro'yxatdan o'ting
           </Link>
         </p>
       </div>

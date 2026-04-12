@@ -4,7 +4,7 @@ import { Shield, User, Trash2, Search, Crown } from 'lucide-react'
 import { Button, Input, Card, Modal, Spinner, EmptyState } from '@/components/ui'
 import { adminApi } from '@/api/admin.api'
 import { useAuthStore } from '@/store/authStore'
-import { formatDate, getErrorMessage } from '@/lib/utils'
+import { formatCount, formatDate, getErrorMessage, getRoleLabel } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import type { UserRole } from '@/types'
 
@@ -24,10 +24,10 @@ export default function AdminUsersPage() {
       adminApi.changeUserRole(id, { role }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] })
-      toast.success('User role updated')
+      toast.success('Foydalanuvchi roli yangilandi')
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, 'Permission denied or failed to update role'))
+      toast.error(getErrorMessage(err, 'Ruxsat yo\'q yoki rolni yangilab bo\'lmadi'))
     },
   })
 
@@ -35,11 +35,11 @@ export default function AdminUsersPage() {
     mutationFn: (id: number) => adminApi.deleteUser(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] })
-      toast.success('User deleted')
+      toast.success("Foydalanuvchi o'chirildi")
       setDeleteTarget(null)
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, 'Permission denied or failed to delete user'))
+      toast.error(getErrorMessage(err, "Ruxsat yo'q yoki foydalanuvchini o'chirib bo'lmadi"))
     },
   })
 
@@ -84,10 +84,10 @@ export default function AdminUsersPage() {
       <div className="flex items-center justify-between mb-6 animate-fade-in-up">
         <div>
           <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>
-            User Management
+            Foydalanuvchilarni boshqarish
           </h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-            {users?.length ?? 0} registered users
+            {formatCount(users?.length ?? 0, "ro'yxatdan o'tgan foydalanuvchi")}
           </p>
         </div>
       </div>
@@ -95,7 +95,7 @@ export default function AdminUsersPage() {
       {/* Search */}
       <div className="mb-4 animate-fade-in-up animate-delay-100">
         <Input
-          placeholder="Search by name or email…"
+          placeholder="Ism yoki email bo'yicha qidirish..."
           leftIcon={<Search className="w-4 h-4" />}
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -108,18 +108,18 @@ export default function AdminUsersPage() {
       ) : !filtered.length ? (
         <EmptyState
           icon={<User className="w-14 h-14" />}
-          title="No users found"
-          description={search ? `No results for "${search}"` : 'No users yet'}
+          title="Foydalanuvchi topilmadi"
+          description={search ? `"${search}" bo'yicha natija yo'q` : "Hozircha foydalanuvchi yo'q"}
         />
       ) : (
         <Card className="overflow-hidden animate-fade-in-up animate-delay-200">
           <table className="w-full evote-table">
             <thead>
               <tr>
-                {['User', 'Joined', 'Role', ''].map(h => (
+                {['Foydalanuvchi', 'Qo\'shilgan', 'Rol', ''].map(h => (
                   <th
                     key={h}
-                    className={`text-left ${h === '' ? 'text-right' : ''} ${h === 'Joined' ? 'hidden sm:table-cell' : ''}`}
+                    className={`text-left ${h === '' ? 'text-right' : ''} ${h === 'Qo\'shilgan' ? 'hidden sm:table-cell' : ''}`}
                     style={{ background: 'var(--muted)', color: 'var(--muted-foreground)' }}
                   >
                     {h}
@@ -150,7 +150,7 @@ export default function AdminUsersPage() {
                         <p className="text-sm font-medium truncate" style={{ color: 'var(--foreground)' }}>
                           {u.name}
                           {u.id === currentUser?.id && (
-                            <span className="ml-1.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>(you)</span>
+                            <span className="ml-1.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>(siz)</span>
                           )}
                         </p>
                         <p className="text-xs truncate" style={{ color: 'var(--muted-foreground)' }}>
@@ -170,7 +170,7 @@ export default function AdminUsersPage() {
                       style={getRoleBadgeStyle(u.role)}
                     >
                       {getRoleIcon(u.role)}
-                      {u.role}
+                      {getRoleLabel(u.role)}
                     </span>
                   </td>
                   <td>
@@ -183,7 +183,7 @@ export default function AdminUsersPage() {
                             onClick={() => updateRole({ id: u.id, role: getNextRole(u.role) })}
                             className="text-xs"
                           >
-                            {u.role === 'admin' ? 'Demote' : 'Promote'}
+                            {u.role === 'admin' ? 'Oddiy foydalanuvchi qilish' : 'Admin qilish'}
                           </Button>
                         )}
                         {(isSuperuser || (currentUser?.role === 'admin' && u.role === 'user')) && (
@@ -210,22 +210,22 @@ export default function AdminUsersPage() {
       <Modal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        title="Delete User"
-        description="This action cannot be undone."
+        title="Foydalanuvchini o'chirish"
+        description="Bu amalni qaytarib bo'lmaydi."
         size="sm"
       >
         <p className="text-sm mb-5" style={{ color: 'var(--muted-foreground)' }}>
-          The user will lose access immediately. Their votes will remain in the system.
+          Foydalanuvchi darhol kirish huquqini yo'qotadi. Uning ovozlari tizimda qoladi.
         </p>
         <div className="flex gap-2.5">
-          <Button variant="outline" className="flex-1" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button variant="outline" className="flex-1" onClick={() => setDeleteTarget(null)}>Bekor qilish</Button>
           <Button
             variant="destructive"
             className="flex-1"
             loading={deleting}
             onClick={() => deleteTarget && deleteUser(deleteTarget)}
           >
-            Delete User
+            Foydalanuvchini o'chirish
           </Button>
         </div>
       </Modal>

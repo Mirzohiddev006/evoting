@@ -49,7 +49,7 @@ export default function AdminStatsPage() {
     )
   }
 
-  // Compute stats from real data
+  // Statistikani real ma'lumotlardan hisoblaymiz.
   const totalPolls = polls?.length ?? 0
   const activePolls = polls?.filter(p => p.status === 'active').length ?? 0
   const totalUsers = users?.length ?? 0
@@ -64,14 +64,14 @@ export default function AdminStatsPage() {
   const displayTotalVotes = systemStats?.total_votes ?? totalVotes
 
   const pollsByStatus = [
-    { name: 'Active', value: polls?.filter(p => p.status === 'active').length ?? 0 },
-    { name: 'Closed', value: polls?.filter(p => p.status === 'closed').length ?? 0  },
-    { name: 'Draft',  value: polls?.filter(p => p.status === 'draft').length ?? 0  },
+    { name: 'Faol', value: polls?.filter(p => p.status === 'active').length ?? 0 },
+    { name: 'Yopilgan', value: polls?.filter(p => p.status === 'closed').length ?? 0  },
+    { name: 'Kutilmoqda', value: polls?.filter(p => p.status === 'draft').length ?? 0  },
   ].filter(d => d.value > 0)
 
   const topPolls = polls
     ?.map(p => ({
-      name: p.title.length > 22 ? p.title.slice(0, 22) + '…' : p.title,
+      name: p.title.length > 22 ? p.title.slice(0, 22) + '...' : p.title,
       votes: (p.options ?? []).reduce((s, o) => s + (o.vote_count ?? 0), 0),
     }))
     .sort((a, b) => b.votes - a.votes)
@@ -80,18 +80,18 @@ export default function AdminStatsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div className="mb-7 animate-fade-in-up">
-        <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>Statistics</h1>
+        <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>Statistika</h1>
         <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-          Detailed analytics overview
+          Batafsil tahlil ko'rinishi
         </p>
       </div>
 
       {/* Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 animate-fade-in-up">
-        <MetricCard title="Total Polls"  value={displayTotalPolls}   icon={Vote}       color="blue"   />
-        <MetricCard title="Active Now"   value={displayActivePolls}  icon={TrendingUp} color="green"  />
-        <MetricCard title="Total Users"  value={displayTotalUsers}   icon={Users}      color="purple" />
-        <MetricCard title="Total Votes"  value={displayTotalVotes}   icon={BarChart2}  color="amber"  />
+        <MetricCard title="Jami so'rovnomalar" value={displayTotalPolls} icon={Vote} color="blue" />
+        <MetricCard title="Hozir faol" value={displayActivePolls} icon={TrendingUp} color="green" />
+        <MetricCard title="Jami foydalanuvchilar" value={displayTotalUsers} icon={Users} color="purple" />
+        <MetricCard title="Jami ovozlar" value={displayTotalVotes} icon={BarChart2} color="amber" />
       </div>
 
       {/* Charts row */}
@@ -99,7 +99,7 @@ export default function AdminStatsPage() {
         {/* Top polls bar */}
         <Card>
           <CardHeader>
-            <CardTitle>Top Polls by Votes</CardTitle>
+            <CardTitle>Ovozlar bo'yicha yetakchi so'rovnomalar</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             {topPolls.length > 0 ? (
@@ -121,7 +121,7 @@ export default function AdminStatsPage() {
                     width={115}
                   />
                   <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: 'var(--accent)' }} />
-                  <Bar dataKey="votes" radius={[0, 6, 6, 0]}>
+                  <Bar dataKey="votes" name="Ovozlar" radius={[0, 6, 6, 0]}>
                     {topPolls.map((_, i) => (
                       <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                     ))}
@@ -130,16 +130,16 @@ export default function AdminStatsPage() {
               </ResponsiveContainer>
             ) : (
               <div className="h-[240px] flex items-center justify-center text-sm" style={{ color: 'var(--muted-foreground)' }}>
-                No poll data available
+                So'rovnoma ma'lumotlari mavjud emas
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Polls by status pie */}
+        {/* Holat bo'yicha doira diagramma */}
         <Card>
           <CardHeader>
-            <CardTitle>Polls by Status</CardTitle>
+            <CardTitle>Holat bo'yicha so'rovnomalar</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             {pollsByStatus.length > 0 ? (
@@ -172,7 +172,7 @@ export default function AdminStatsPage() {
                 className="h-[240px] flex items-center justify-center text-sm"
                 style={{ color: 'var(--muted-foreground)' }}
               >
-                No data available
+                Ma'lumot mavjud emas
               </div>
             )}
           </CardContent>
@@ -183,13 +183,13 @@ export default function AdminStatsPage() {
       {polls && polls.length > 0 && (
         <Card className="overflow-hidden animate-fade-in-up animate-delay-200">
           <CardHeader>
-            <CardTitle>All Polls Performance</CardTitle>
+            <CardTitle>Barcha so'rovnomalar natijadorligi</CardTitle>
           </CardHeader>
           <CardContent className="p-0 pt-0">
             <table className="w-full evote-table">
               <thead>
                 <tr>
-                  {['Poll Title', 'Status', 'Options', 'Total Votes'].map(h => (
+                  {['So\'rovnoma nomi', 'Holat', 'Variantlar', 'Jami ovozlar'].map(h => (
                     <th
                       key={h}
                       className="text-left"
@@ -208,7 +208,7 @@ export default function AdminStatsPage() {
                     <tr key={poll.id} style={{ background: 'var(--card)' }}>
                       <td>
                         <span className="font-medium text-sm" style={{ color: 'var(--foreground)' }}>
-                          {poll.title.length > 40 ? poll.title.slice(0, 40) + '…' : poll.title}
+                          {poll.title.length > 40 ? poll.title.slice(0, 40) + '...' : poll.title}
                         </span>
                       </td>
                       <td>

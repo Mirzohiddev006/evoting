@@ -7,9 +7,9 @@ import { statsApi } from '@/api/stats.api'
 import { adminApi } from '@/api/admin.api'
 
 const quickActions = [
-  { to: '/admin/polls',  label: 'Manage Polls',  desc: 'Create, edit, delete polls',   icon: Vote,     iconColor: 'var(--primary)',  iconBg: 'var(--primary)/10' },
-  { to: '/admin/users',  label: 'Manage Users',  desc: 'View users & control roles',   icon: Users,    iconColor: '#a855f7',          iconBg: 'rgba(168,85,247,0.10)' },
-  { to: '/admin/stats',  label: 'Statistics',    desc: 'Detailed analytics & reports', icon: BarChart2, iconColor: '#10b981',          iconBg: 'rgba(16,185,129,0.10)' },
+  { to: '/admin/polls',  label: "So'rovnomalar", desc: "Yaratish, tahrirlash, o'chirish", icon: Vote,     iconColor: 'var(--primary)',  iconBg: 'var(--primary)/10' },
+  { to: '/admin/users',  label: 'Foydalanuvchilar', desc: "Foydalanuvchilar va rollarni boshqarish", icon: Users,    iconColor: '#a855f7',          iconBg: 'rgba(168,85,247,0.10)' },
+  { to: '/admin/stats',  label: 'Statistika', desc: 'Batafsil tahlil va hisobotlar', icon: BarChart2, iconColor: '#10b981',          iconBg: 'rgba(16,185,129,0.10)' },
 ]
 
 export default function AdminDashboardPage() {
@@ -31,7 +31,7 @@ export default function AdminDashboardPage() {
     refetchInterval: 30_000,
   })
 
-  // Compute stats from real data
+  // Statistikani real ma'lumotlardan hisoblaymiz.
   const totalPolls = polls?.length ?? 0
   const activePolls = polls?.filter(p => p.status === 'active').length ?? 0
   const totalUsers = users?.length ?? 0
@@ -51,16 +51,16 @@ export default function AdminDashboardPage() {
       <div className="flex items-center justify-between mb-7 animate-fade-in-up">
         <div>
           <h1 className="text-xl font-bold" style={{ color: 'var(--foreground)' }}>
-            Admin Dashboard
+            Admin panel
           </h1>
           <p className="text-sm mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-            Monitor and manage your voting system
+            Ovoz berish tizimini kuzating va boshqaring
           </p>
         </div>
         <Link to="/admin/polls/create">
           <Button className="gap-2">
             <Plus className="w-4 h-4" />
-            New Poll
+            Yangi so'rovnoma
           </Button>
         </Link>
       </div>
@@ -74,26 +74,26 @@ export default function AdminDashboardPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div className="animate-fade-in-up animate-delay-50">
             <MetricCard
-              title="Total Polls" value={displayTotalPolls} icon={Vote} color="blue"
-              description="All time"
+              title="Jami so'rovnomalar" value={displayTotalPolls} icon={Vote} color="blue"
+              description="Barcha vaqt"
             />
           </div>
           <div className="animate-fade-in-up animate-delay-100">
             <MetricCard
-              title="Active Polls" value={displayActivePolls} icon={TrendingUp} color="green"
-              description="Currently running"
+              title="Faol so'rovnomalar" value={displayActivePolls} icon={TrendingUp} color="green"
+              description="Hozir ishlayapti"
             />
           </div>
           <div className="animate-fade-in-up animate-delay-150">
             <MetricCard
-              title="Total Users" value={displayTotalUsers} icon={Users} color="purple"
-              description="Registered"
+              title="Jami foydalanuvchilar" value={displayTotalUsers} icon={Users} color="purple"
+              description="Ro'yxatdan o'tgan"
             />
           </div>
           <div className="animate-fade-in-up animate-delay-200">
             <MetricCard
-              title="Total Votes" value={displayTotalVotes} icon={BarChart2} color="amber"
-              description="Across all polls"
+              title="Jami ovozlar" value={displayTotalVotes} icon={BarChart2} color="amber"
+              description="Barcha so'rovnomalarda"
             />
           </div>
         </div>

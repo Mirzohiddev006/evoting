@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Calendar, Users, AlertCircle, BarChart2, Lock } from 'lucide-react'
 import { Button, Spinner } from '@/components/ui'
 import { pollsApi } from '@/api/polls.api'
-import { formatDateTime, getErrorMessage, getStatusLabel } from '@/lib/utils'
+import { formatCount, formatDateTime, getErrorMessage, getStatusLabel } from '@/lib/utils'
 import { CHART_COLORS } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
@@ -42,11 +42,11 @@ export default function PollDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['results', pollId] })
       queryClient.invalidateQueries({ queryKey: ['poll', pollId] })
-      toast.success('Your vote has been recorded!')
+      toast.success('Ovozingiz qabul qilindi!')
       setSelected(null)
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, 'Failed to cast vote'))
+      toast.error(getErrorMessage(err, 'Ovoz berish amalga oshmadi'))
     },
   })
 
@@ -62,8 +62,8 @@ export default function PollDetailPage() {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center">
         <AlertCircle className="w-12 h-12 mx-auto mb-4" style={{ color: 'var(--muted-foreground)' }} />
-        <h2 className="text-xl font-bold mb-4" style={{ color: 'var(--foreground)' }}>Poll not found</h2>
-        <Button onClick={() => navigate('/dashboard')}>Back to Dashboard</Button>
+        <h2 className="text-xl font-bold mb-4" style={{ color: 'var(--foreground)' }}>So'rovnoma topilmadi</h2>
+        <Button onClick={() => navigate('/dashboard')}>Bosh sahifaga qaytish</Button>
       </div>
     )
   }
@@ -71,7 +71,7 @@ export default function PollDetailPage() {
   const totalVotes = results?.total_votes ?? 0
   const isActive   = poll.status === 'active'
   const isClosed   = poll.status === 'closed'
-  // If results exist and total_votes > 0, we show results; voting is possible if active
+  // Natijalar mavjud bo'lsa ko'rsatiladi; ovoz berish faqat faol holatda mumkin.
   const canVote    = isActive
   const ss         = STATUS_STYLE[poll.status] ?? STATUS_STYLE.closed
 
@@ -86,7 +86,7 @@ export default function PollDetailPage() {
         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--muted-foreground)' }}
       >
         <ArrowLeft className="w-4 h-4" />
-        Back
+        Ortga
       </button>
 
       {/* Header */}
@@ -116,11 +116,11 @@ export default function PollDetailPage() {
         >
           <span className="flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5" />
-            {formatDateTime(poll.start_date)} → {formatDateTime(poll.end_date)}
+            {formatDateTime(poll.start_date)} {'->'} {formatDateTime(poll.end_date)}
           </span>
           <span className="flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5" />
-            {totalVotes.toLocaleString()} total votes
+            {formatCount(totalVotes, 'ovoz')}
           </span>
         </div>
       </div>
@@ -137,10 +137,10 @@ export default function PollDetailPage() {
           <BarChart2 className="w-4 h-4 shrink-0" style={{ color: '#f59e0b' }} />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>
-              This poll is closed
+              Bu so'rovnoma yopilgan
             </p>
             <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-              Final results are shown below
+              Yakuniy natijalar quyida ko'rsatilgan
             </p>
           </div>
           <Link
@@ -148,7 +148,7 @@ export default function PollDetailPage() {
             className="text-xs font-semibold shrink-0"
             style={{ color: 'var(--primary)' }}
           >
-            Full results
+            To'liq natijalar
           </Link>
         </div>
       )}
@@ -164,10 +164,10 @@ export default function PollDetailPage() {
           <Lock className="w-4 h-4 shrink-0" style={{ color: '#f59e0b' }} />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>
-              Voting unavailable
+              Ovoz berish mavjud emas
             </p>
             <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-              This poll is not accepting votes
+              Bu so'rovnoma hozir ovoz qabul qilmayapti
             </p>
           </div>
         </div>
@@ -270,10 +270,10 @@ export default function PollDetailPage() {
             loading={isPending}
             onClick={() => castVote()}
           >
-            {selected ? 'Submit My Vote' : 'Select an option above'}
+            {selected ? 'Ovozimni yuborish' : 'Yuqoridan variant tanlang'}
           </Button>
           <p className="text-center text-xs mt-2" style={{ color: 'var(--muted-foreground)' }}>
-            Your vote is final and cannot be changed
+            Ovozingiz yakuniy, uni keyin o'zgartirib bo'lmaydi
           </p>
         </div>
       )}
@@ -283,7 +283,7 @@ export default function PollDetailPage() {
           <Link to={`/results/${poll.id}`}>
             <Button variant="outline" className="w-full gap-2">
               <BarChart2 className="w-4 h-4" />
-              View Full Results & Charts
+              To'liq natijalar va diagrammalar
             </Button>
           </Link>
         </div>

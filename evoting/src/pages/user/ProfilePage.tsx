@@ -4,7 +4,7 @@ import { Mail, Calendar, CheckCircle2, Vote, Camera, Save } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, Skeleton, Button, Input } from '@/components/ui'
 import { useAuthStore } from '@/store/authStore'
 import { usersApi } from '@/api/users.api'
-import { formatDate, getErrorMessage } from '@/lib/utils'
+import { formatDate, getErrorMessage, getRoleLabel } from '@/lib/utils'
 import toast from 'react-hot-toast'
 
 export default function ProfilePage() {
@@ -16,7 +16,7 @@ export default function ProfilePage() {
   const [editName, setEditName] = useState(user?.name ?? '')
   const [editEmail, setEditEmail] = useState(user?.email ?? '')
 
-  // Fetch fresh profile from API
+  // Profil ma'lumotlarini API'dan yangilab olamiz.
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ['profile'],
     queryFn: () => usersApi.getMe(),
@@ -31,10 +31,10 @@ export default function ProfilePage() {
       updateUser(updated)
       queryClient.invalidateQueries({ queryKey: ['profile'] })
       setEditing(false)
-      toast.success('Profile updated!')
+      toast.success('Profil yangilandi!')
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, 'Failed to update profile'))
+      toast.error(getErrorMessage(err, 'Profilni yangilab bo\'lmadi'))
     },
   })
 
@@ -43,10 +43,10 @@ export default function ProfilePage() {
     onSuccess: (updated) => {
       updateUser(updated)
       queryClient.invalidateQueries({ queryKey: ['profile'] })
-      toast.success('Avatar uploaded!')
+      toast.success('Avatar yuklandi!')
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, 'Failed to upload avatar'))
+      toast.error(getErrorMessage(err, 'Avatarni yuklab bo\'lmadi'))
     },
   })
 
@@ -58,11 +58,11 @@ export default function ProfilePage() {
   const getRoleBadge = (role: string) => {
     switch (role) {
       case 'superuser':
-        return { label: 'Superuser', style: { background: 'rgba(239,68,68,0.10)', color: '#ef4444', borderColor: 'rgba(239,68,68,0.20)' } }
+        return { label: 'Superadmin', style: { background: 'rgba(239,68,68,0.10)', color: '#ef4444', borderColor: 'rgba(239,68,68,0.20)' } }
       case 'admin':
         return { label: 'Admin', style: { background: 'rgba(168,85,247,0.10)', color: '#a855f7', borderColor: 'rgba(168,85,247,0.20)' } }
       default:
-        return { label: 'Member', style: { background: 'rgba(59,130,246,0.10)', color: '#3b82f6', borderColor: 'rgba(59,130,246,0.20)' } }
+        return { label: 'A\'zo', style: { background: 'rgba(59,130,246,0.10)', color: '#3b82f6', borderColor: 'rgba(59,130,246,0.20)' } }
     }
   }
 
@@ -74,7 +74,7 @@ export default function ProfilePage() {
         className="text-xl font-bold mb-6 animate-fade-in-up"
         style={{ color: 'var(--foreground)' }}
       >
-        My Profile
+        Mening profilim
       </h1>
 
       {profileLoading ? (
@@ -131,7 +131,7 @@ export default function ProfilePage() {
                 {editing ? (
                   <div className="space-y-3">
                     <Input
-                      label="Name"
+                      label="Ism"
                       value={editName}
                       onChange={e => setEditName(e.target.value)}
                     />
@@ -144,10 +144,10 @@ export default function ProfilePage() {
                     <div className="flex gap-2">
                       <Button size="sm" loading={saving} onClick={() => saveProfile()} className="gap-1.5">
                         <Save className="w-3.5 h-3.5" />
-                        Save
+                        Saqlash
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => setEditing(false)}>
-                        Cancel
+                        Bekor qilish
                       </Button>
                     </div>
                   </div>
@@ -170,7 +170,7 @@ export default function ProfilePage() {
                         style={{ color: 'var(--muted-foreground)' }}
                       >
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        Joined {displayUser?.created_at ? formatDate(displayUser.created_at) : '—'}
+                        Qo'shilgan sana: {displayUser?.created_at ? formatDate(displayUser.created_at) : '-'}
                       </span>
                     </div>
 
@@ -193,7 +193,7 @@ export default function ProfilePage() {
                         setEditing(true)
                       }}
                     >
-                      Edit Profile
+                      Profilni tahrirlash
                     </Button>
                   </>
                 )}
@@ -208,7 +208,7 @@ export default function ProfilePage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Vote className="w-4.5 h-4.5" style={{ color: 'var(--primary)' }} />
-            Account Info
+            Hisob ma'lumotlari
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
@@ -218,10 +218,10 @@ export default function ProfilePage() {
           >
             <CheckCircle2 className="w-9 h-9" style={{ color: '#10b981' }} />
             <p className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>
-              Your account is active
+              Hisobingiz faol
             </p>
             <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-              Role: {displayUser?.role ?? 'user'} · ID: {displayUser?.id}
+              Rol: {getRoleLabel(displayUser?.role ?? 'user')} | ID: {displayUser?.id}
             </p>
           </div>
         </CardContent>

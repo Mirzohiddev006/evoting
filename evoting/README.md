@@ -1,61 +1,62 @@
-# 🗳 EVote — Electronic Voting System Frontend
+# EVote - Elektron ovoz berish tizimi frontend qismi
 
-A production-ready frontend for an Electronic Voting System built with React + TypeScript.
+React va TypeScript asosida yaratilgan elektron ovoz berish tizimining tayyor frontend qismi.
 
-## 🚀 Tech Stack
+## Texnologiyalar
 - **React 19** + **TypeScript** + **Vite**
-- **Tailwind CSS v4** (utility-first styling + CSS variables for theming)
-- **React Router v7** (lazy-loaded pages, role-based guards)
-- **@tanstack/react-query** (server state, polling for live results)
-- **Zustand** (auth + theme state with persistence)
-- **React Hook Form** + **Zod** (form validation)
-- **Recharts** (Pie, Bar, Area charts)
-- **jsPDF** (PDF export)
-- **react-hot-toast** (notifications)
-- **lucide-react** (icons)
+- **Tailwind CSS v4**: yordamchi klasslar orqali uslublash va mavzu uchun CSS o'zgaruvchilari
+- **React Router v7**: zarur paytda yuklanadigan sahifalar va rolga asoslangan himoyalar
+- **@tanstack/react-query**: server ma'lumotlari va jonli natijalarni davriy yangilash
+- **Zustand**: autentifikatsiya va mavzu holatini saqlash
+- **React Hook Form** + **Zod**: forma validatsiyasi
+- **Recharts**: doira, ustunli va maydon diagrammalar
+- **jsPDF**: natijalarni PDF ko'rinishida eksport qilish
+- **react-hot-toast**: bildirishnomalar
+- **lucide-react**: ikonlar
 
-## 📁 Project Structure
-```
+## Loyiha tuzilmasi
+```text
 src/
-  api/          # axios client + auth/polls/votes/users APIs
+  api/          # axios client va auth/so'rovnoma/ovoz/foydalanuvchi API'lari
   components/
     ui/          # Button, Input, Card, Badge, Modal, Skeleton...
     shared/      # Navbar, PollCard, MetricCard, RouteGuards
-  lib/           # utils, mockData
+  lib/           # yordamchi funksiyalar
   pages/
-    auth/        # Login, Register
-    user/        # Dashboard, PollDetail, Results, Profile
-    admin/       # AdminDashboard, Polls, PollForm, Users, Stats
+    auth/        # Kirish, ro'yxatdan o'tish
+    user/        # Bosh sahifa, so'rovnoma, natijalar, profil
+    admin/       # Admin panel, so'rovnomalar, forma, foydalanuvchilar, statistika
   store/         # authStore (Zustand), themeStore
-  types/         # TypeScript interfaces
+  types/         # TypeScript interfeyslari
 ```
 
-## 🔑 Demo Accounts
-| Role  | Email               | Password    |
-|-------|---------------------|-------------|
-| Admin | alice@example.com   | any 6+ chars |
-| User  | bob@example.com     | any 6+ chars |
+## Demo hisoblar
+| Rol   | Email             | Parol              |
+|-------|-------------------|--------------------|
+| Admin | alice@example.com | istalgan 6+ belgi  |
+| Foydalanuvchi | bob@example.com | istalgan 6+ belgi |
 
-## ✨ Features
-- **Auth**: JWT login/register, route guards (admin/user roles)
-- **Dashboard**: Active polls grid, search + filter by status
-- **Voting**: Single-option vote, duplicate vote prevention
-- **Live Results**: Auto-refreshes every 10s, pie + bar charts + progress bars
-- **Admin Panel**: CRUD polls, start/stop, manage users, promote to admin
-- **PDF Export**: Export results as PDF via jsPDF
-- **Dark/Light Mode**: Persisted theme toggle
-- **Responsive**: Mobile-first design
+## Imkoniyatlar
+- **Auth**: JWT orqali kirish/ro'yxatdan o'tish, admin va foydalanuvchi route guardlari
+- **Bosh sahifa**: faol so'rovnomalar ro'yxati, qidiruv va holat bo'yicha filtr
+- **Ovoz berish**: bitta variantga ovoz berish, takroriy ovozni cheklash
+- **Jonli natijalar**: har 10 soniyada avtomatik yangilanish, doira va ustunli diagrammalar
+- **Admin panel**: so'rovnomalarni yaratish, tahrirlash, boshlash, to'xtatish va o'chirish
+- **Foydalanuvchilar**: foydalanuvchilarni ko'rish, rollarni boshqarish, o'chirish
+- **PDF eksport**: natijalarni jsPDF orqali PDF faylga chiqarish
+- **Qorong'i/yorug' mavzu**: tanlangan mavzu saqlanadi
+- **Moslashuvchan dizayn**: mobil qurilmalar uchun qulay
 
-## 🛠 Development
+## Ishlab chiqish
 ```bash
 npm install
 npm run dev
 ```
 
-## 🏗 Production Build
+## Production uchun yig'ish
 ```bash
 npm run build
 ```
 
-## 🔌 Backend Integration
-Replace mock API functions in `src/api/*.api.ts` with real Axios calls using the `apiClient` instance from `src/api/client.ts`. JWT token injection and 401 handling are already wired.
+## Backend bilan ulash
+`src/api/*.api.ts` fayllarida `apiClient` orqali real backend endpointlari ishlatiladi. JWT token qo'shish va 401 javobida tokenni yangilash allaqachon sozlangan.

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Calendar, Users, ChevronRight, Clock } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui'
-import { formatDate, getStatusLabel, truncate } from '@/lib/utils'
+import { formatCount, formatDate, getStatusLabel, truncate } from '@/lib/utils'
 import type { Poll } from '@/types'
 
 const STATUS_STYLES: Record<string, { dot: string; text: string; bg: string; border: string }> = {
@@ -40,7 +40,7 @@ export function PollCard({ poll, showResults }: PollCardProps) {
         }}
       >
         <CardContent className="p-5 flex flex-col h-full">
-          {/* Status + chevron row */}
+          {/* Holat qatori */}
           <div className="flex items-start justify-between gap-3 mb-3">
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold border"
@@ -60,7 +60,7 @@ export function PollCard({ poll, showResults }: PollCardProps) {
             />
           </div>
 
-          {/* Title */}
+          {/* Sarlavha */}
           <h3
             className="font-semibold mb-1.5 leading-snug text-sm transition-colors duration-150"
             style={{ color: 'var(--foreground)' }}
@@ -68,7 +68,7 @@ export function PollCard({ poll, showResults }: PollCardProps) {
             {truncate(poll.title, 65)}
           </h3>
 
-          {/* Description */}
+          {/* Tavsif */}
           <p
             className="text-xs leading-relaxed mb-4 flex-1"
             style={{ color: 'var(--muted-foreground)' }}
@@ -86,16 +86,16 @@ export function PollCard({ poll, showResults }: PollCardProps) {
           >
             <span className="flex items-center gap-1.5">
               <Calendar className="w-3 h-3 shrink-0" />
-              {formatDate(poll.start_date)} – {formatDate(poll.end_date)}
+              {formatDate(poll.start_date)} - {formatDate(poll.end_date)}
             </span>
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1.5">
                 <Users className="w-3 h-3 shrink-0" />
-                {totalVotes.toLocaleString()} votes
+                {formatCount(totalVotes, 'ovoz')}
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3 h-3 shrink-0" />
-                {(poll.options ?? []).length} options
+                {formatCount((poll.options ?? []).length, 'variant')}
               </span>
             </div>
           </div>
